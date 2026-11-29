@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </a>
           {children}
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
