@@ -140,8 +140,8 @@ function IconUsers() {
 }
 
 /** Counts read from the catalogue, for prose. */
-function Count({ of }: { of: "infographics" | "poster-primitives" | "templates" | "page-templates" | "atoms" | "molecules" }) {
-  const n = of === "infographics" ? infographics().length : of === "poster-primitives" ? posterPrimitives().length : of === "page-templates" ? pageTemplates().length : byLevel(of === "atoms" ? "atom" : of === "molecules" ? "molecule" : "template").length;
+function Count({ of }: { of: "components" | "infographics" | "poster-primitives" | "templates" | "page-templates" | "atoms" | "molecules" }) {
+  const n = of === "components" ? components.length : of === "infographics" ? infographics().length : of === "poster-primitives" ? posterPrimitives().length : of === "page-templates" ? pageTemplates().length : byLevel(of === "atoms" ? "atom" : of === "molecules" ? "molecule" : "template").length;
   return <>{n}</>;
 }
 

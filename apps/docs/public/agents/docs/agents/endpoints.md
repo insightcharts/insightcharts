@@ -1,8 +1,8 @@
 # Reference endpoints
 
-These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.1.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18.
+These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.2.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18. A page with no bundler loads one script instead: `https://unpkg.com/insightcharts@0.2.0` defines the global `InsightCharts`, with React and ECharts inside.
 
-Every URL on this page is a static file on this site. The files are generated from the library source and the component metadata, and rebuilt on every release. Read these files instead of the HTML pages. They have the same content without the page layout.
+Every URL on this page is a static file on this site, except the two CDN rows, which are files of the npm package served by unpkg and jsDelivr. The files are generated from the library source and the component metadata, and rebuilt on every release. Read these files instead of the HTML pages. They have the same content without the page layout.
 
 ## Endpoints
 
@@ -11,7 +11,7 @@ Every URL on this page is a static file on this site. The files are generated fr
 | Index | https://insightcharts.dev/llms.txt | Every guide, component and agent prompt, with one line each. |
 | Everything | https://insightcharts.dev/llms-full.txt | All guides and all component reference pages in one file. |
 | One component reference | `https://insightcharts.dev/llms/<name>.md` | Description, when to use and avoid, install, props, example JSX and JSON for one component. |
-| One guide | `https://insightcharts.dev/llms/guides/<slug>.md` | The long guides written for agents: quickstart, choosing-a-form, common-props, data, theming, crossfiltering, stories, infographics, export, json-spec, recipes. |
+| One guide | `https://insightcharts.dev/llms/guides/<slug>.md` | The long guides written for agents: quickstart, cdn, choosing-a-form, common-props, data, theming, crossfiltering, stories, infographics, export, json-spec, recipes. |
 | Home prompt | https://insightcharts.dev/agents/index.md | What the library is, how to choose a form, how to install, the working method. |
 | Guide prompt | `https://insightcharts.dev/agents/docs/<slug>.md` | Instructions for one guide: the steps, the API, an example, how to verify. The introduction is `/agents/docs.md`. |
 | Index prompt | `https://insightcharts.dev/agents/<index>.md` | How to choose among the components of one level, as a decision table. `<index>` is `atoms`, `molecules`, `templates`, `infographics` or `stories`. |
@@ -25,6 +25,8 @@ Every URL on this page is a static file on this site. The files are generated fr
 | One registry item | `https://insightcharts.dev/r/<name>.json` | The source of one component as the shadcn CLI installs it. `/r/<name>-demo.json` adds an example file. |
 | Theme variables | https://insightcharts.dev/r/theme.json | Registry item that adds the `--ic-*` CSS variables to the project's stylesheet. |
 | Spec renderer | https://insightcharts.dev/r/insight.json | Registry item with an `Insight` wrapper that can register customised local components. |
+| Standalone script | `https://unpkg.com/insightcharts@0.2.0` | The whole library with React and ECharts in one file, for a `<script>` tag. It defines the global `InsightCharts` and mounts `data-insight` blocks. 2.13 MB, 730 kB gzipped. Also at https://cdn.jsdelivr.net/npm/insightcharts@0.2.0. |
+| CDN files | `https://unpkg.com/insightcharts@0.2.0/dist/cdn/<file>` | `insightcharts.standalone.js` (script tag), `insightcharts.standalone.mjs` (the same as an ES module) and `insightcharts.js` (an ES module that imports React, for a page with an import map). |
 | Agent skill | https://insightcharts.dev/r/agent-skill.json | The skill as a registry item for `.claude/skills/insightcharts`. `/r/agent-skill-agents.json` installs to `.agents/skills/insightcharts`. |
 
 ## Choose an endpoint
@@ -41,6 +43,7 @@ Every URL on this page is a static file on this site. The files are generated fr
 | To validate a spec or constrain a model | `https://insightcharts.dev/schema/insight-spec.json` |
 | Every component's metadata as data | `https://insightcharts.dev/schema/manifest.json` |
 | The source of one component | `https://insightcharts.dev/r/<name>.json` |
+| To draw a chart on a page with no bundler | `https://unpkg.com/insightcharts@0.2.0` in a `<script src>` tag, with the instructions at `https://insightcharts.dev/agents/docs/cdn.md` |
 
 ## Find the instructions for a page
 
@@ -56,6 +59,19 @@ Every page of this site has a "Copy agent instructions" button. The same text is
 | A prompt in the [prompt library](https://insightcharts.dev/docs/agents/prompts) | `/agents/prompts/<id>.md` |
 
 Each component page also declares its `/llms/<name>.md` file as a `text/markdown` alternate in its `<head>`.
+
+## The CDN files
+
+The npm package includes three single-file bundles in `dist/cdn/`. unpkg and jsDelivr serve them at the package version.
+
+| URL | Contents | Size |
+|---|---|---|
+| `https://unpkg.com/insightcharts@0.2.0` | `insightcharts.standalone.js`. A script tag defines the global `InsightCharts` with every export of the library, `mount`, `mountAll`, `version`, `React` and `createRoot`. It mounts `data-insight` blocks when it loads. | 2.13 MB, 730 kB gzipped |
+| `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0` | The same file from jsDelivr. | |
+| `https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.standalone.mjs` | The same as an ES module. | 2.13 MB, 729 kB gzipped |
+| `https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.js` | An ES module with ECharts inside. React is an import, for a page with an import map. | 1.90 MB, 659 kB gzipped |
+
+Use these when the project has no bundler. In a React project with a bundler, install the npm package. The instructions are at `https://insightcharts.dev/agents/docs/cdn.md`.
 
 ## Component metadata
 

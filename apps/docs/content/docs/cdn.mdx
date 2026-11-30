@@ -1,0 +1,678 @@
+---
+title: Use from a CDN
+description: Load InsightCharts with one script tag, with no bundler and no React code of your own. Render charts from JSON in a static page, a server template or a single HTML file.
+---
+
+The npm package includes three single-file bundles in `dist/cdn/`. unpkg and jsDelivr serve them. A page that loads one of them can render any component from a [JSON spec](/docs/json-spec).
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable electricity, 2023</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>
+      {
+        "type": "bar-chart",
+        "data": [
+          { "country": "Norway", "share": 98 },
+          { "country": "Brazil", "share": 89 },
+          { "country": "Canada", "share": 68 }
+        ],
+        "x": "country",
+        "y": "share",
+        "format": "{value}%",
+        "highlight": "Norway",
+        "title": "Renewables supplied 98% of Norway's electricity in 2023",
+        "subtitle": "Share of electricity generation from renewables, 2023",
+        "source": "Illustrative figures"
+      }
+    </script>
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+```
+
+The script finds the `data-insight` block, reads the spec and draws the chart in a new element placed after the block. The page needs no other code.
+
+## Which file to use
+
+| Your page | File | How it loads |
+|---|---|---|
+| A static page, a server template (Python, Go, Rust, PHP, Ruby) or a single HTML file | `insightcharts.standalone.js` | A `<script src>` tag. It defines the global `InsightCharts`. React and ECharts are inside. |
+| The same, written as module code with no global | `insightcharts.standalone.mjs` | An `import` in a `<script type="module">`. React and ECharts are inside. |
+| A page that already loads React through an import map | `insightcharts.js` | An `import` in a `<script type="module">`. ECharts is inside. React comes from the import map. |
+| A React project with a bundler (Vite, Next.js) | The npm package | Named imports. See [installation](/docs/installation). |
+
+| File | Size | Gzipped |
+|---|---|---|
+| `insightcharts.standalone.js` | 2.13 MB | 730 kB |
+| `insightcharts.standalone.mjs` | 2.13 MB | 729 kB |
+| `insightcharts.js` | 1.90 MB | 659 kB |
+
+Each file contains all <Count of="components" /> components. A bundler keeps only what you import: a Vite build that imports one `BarChart` adds about 680 kB minified beyond React. Use the npm package when the project has a bundler. Use a CDN file when it has none.
+
+React 19 has no script-tag build, so the standalone files include React. The global also exposes that copy as `InsightCharts.React` and `InsightCharts.createRoot`.
+
+## URLs and versions
+
+| URL | Serves |
+|---|---|
+| `https://unpkg.com/insightcharts@0.2.0` | `insightcharts.standalone.js` |
+| `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0` | `insightcharts.standalone.js` |
+| `https://unpkg.com/insightcharts@0.2.0/dist/cdn/<file>` | Any of the three files by name |
+| `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0/dist/cdn/<file>` | Any of the three files by name |
+
+Put the exact version in the URL. A URL with no version serves the latest release, and a minor version before 1.0.0 may change an API. `InsightCharts.version` holds the version of the loaded file.
+
+To add a subresource integrity hash, use the full file path and compute the hash from the file you serve:
+
+```bash
+curl -sL https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.standalone.js | openssl dgst -sha384 -binary | openssl base64 -A
+```
+
+```html
+<script src="https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.standalone.js" integrity="sha384-<hash>" crossorigin="anonymous"></script>
+```
+
+## Write specs in the page
+
+A block is a `<script type="application/json" data-insight>` element that holds one spec. The standalone script mounts every block when it loads, or when the document has finished parsing if the script is in the `<head>`.
+
+| Attribute on the block | Effect |
+|---|---|
+| `data-insight` | Marks the block as a spec. Required. |
+| `data-target` | A CSS selector. The component renders into that element. With no `data-target` it renders into a new `<div data-insight-root>` placed after the block. |
+| `data-theme` | A [theme](/docs/theming) name. It is used when the spec has no `theme` of its own. |
+| `data-mode` | `"light"`, `"dark"`, `"system"` or `"auto"`. The default is `"auto"`, which follows the page. |
+
+```html title="blocks.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orders, October 2025</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <div id="summary"></div>
+
+    <script type="application/json" data-insight data-target="#summary">
+      {
+        "type": "stat-row",
+        "title": "Orders rose 12% in October to 24,900",
+        "items": [
+          { "label": "Orders", "value": 24900, "delta": 0.122, "deltaLabel": "vs September" },
+          { "label": "Return rate", "value": 0.114, "format": "percent", "delta": "+0.9 pts", "deltaLabel": "vs September" }
+        ],
+        "note": "Illustrative data"
+      }
+    </script>
+
+    <script type="application/json" data-insight data-theme="ledger">
+      {
+        "type": "line-chart",
+        "data": [
+          { "month": "2025-07", "orders": 21400 },
+          { "month": "2025-08", "orders": 22100 },
+          { "month": "2025-09", "orders": 22200 },
+          { "month": "2025-10", "orders": 24900 }
+        ],
+        "x": "month",
+        "y": "orders",
+        "title": "Monthly orders rose from 21,400 in July to 24,900 in October 2025",
+        "subtitle": "Orders per month, July to October 2025",
+        "note": "Illustrative data"
+      }
+    </script>
+
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+```
+
+A block that cannot be mounted is reported with `console.error`, and the other blocks still mount. An unknown `type` renders a message in the page that lists the valid names.
+
+## Mount from code
+
+`InsightCharts.mount(target, spec, options)` renders a spec into an element. `target` is an element or a CSS selector. The contents of the element are replaced. It returns a handle with two methods.
+
+| Call | Effect |
+|---|---|
+| `mount(target, spec, options?)` | Renders the spec and returns `{ update, unmount }`. Throws when a selector matches no element. |
+| `handle.update(spec, options?)` | Renders a new spec in the same element. The options stay as they were unless you pass new ones. |
+| `handle.unmount()` | Removes the component and releases the element. |
+
+`options` takes the props of [`InsightProvider`](/docs/quickstart#setting-defaults-with-a-provider): `theme`, `mode`, `renderer`, `locale`, `animate`, `exportable` and `lazy`.
+
+```html title="mount.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monthly churn</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <p>
+      <button id="y2023">2023</button>
+      <button id="y2024">2024</button>
+      <button id="remove">Remove</button>
+    </p>
+    <div id="chart"></div>
+
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+    <script>
+      const churn = {
+        2023: [
+          { month: "2023-01", churn: 5.1 },
+          { month: "2023-04", churn: 4.8 },
+          { month: "2023-08", churn: 4.5 },
+          { month: "2023-12", churn: 4.3 },
+        ],
+        2024: [
+          { month: "2024-01", churn: 4.2 },
+          { month: "2024-04", churn: 3.4 },
+          { month: "2024-08", churn: 2.6 },
+          { month: "2024-12", churn: 2.1 },
+        ],
+      };
+      const titles = {
+        2023: "Monthly churn fell from 5.1% to 4.3% in 2023",
+        2024: "Monthly churn fell from 4.2% to 2.1% in 2024",
+      };
+      const spec = (year) => ({
+        type: "line-chart",
+        data: churn[year],
+        x: "month",
+        y: "churn",
+        format: "{value}%",
+        title: titles[year],
+        subtitle: "Share of customers who cancelled, by month",
+        note: "Illustrative data",
+      });
+
+      const chart = InsightCharts.mount("#chart", spec(2024), { locale: "en-GB" });
+
+      document.querySelector("#y2023").onclick = () => chart.update(spec(2023));
+      document.querySelector("#y2024").onclick = () => chart.update(spec(2024));
+      document.querySelector("#remove").onclick = () => chart.unmount();
+    </script>
+  </body>
+</html>
+```
+
+A spec passed from code is a JavaScript object, so it can also carry a callback such as `onSelect`. A spec in a `data-insight` block is JSON and cannot.
+
+## Mount blocks yourself
+
+`InsightCharts.mountAll(scope)` mounts every block under `scope`, which defaults to the document, and returns one handle per block it mounted. A block is mounted once, so you can call `mountAll` again after you add blocks to the page.
+
+Add `data-insight-manual` to the `<html>` element to stop the script from mounting blocks when it loads. Then call `mountAll` when the page is ready.
+
+```html title="manual.html"
+<!doctype html>
+<html lang="en" data-insight-manual>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open tickets</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <section id="report">
+      <script type="application/json" data-insight>
+        { "type": "big-number", "value": 412, "label": "Open support tickets on 31 October 2025", "context": "Down from 530 on 30 September. Illustrative data." }
+      </script>
+    </section>
+
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+    <script>
+      const handles = InsightCharts.mountAll(document.querySelector("#report"));
+      console.log(handles.length); // 1
+    </script>
+  </body>
+</html>
+```
+
+## Themes and dark mode
+
+A spec takes `theme` like any other prop. A theme name with its own surface paints that surface behind the component. `data-theme` on a block does the same thing when the spec has no `theme`.
+
+```html
+<script type="application/json" data-insight>
+  { "type": "big-number", "theme": "noir", "value": 0.98, "format": "percent", "label": "Share of Norway's electricity from renewables, 2023" }
+</script>
+```
+
+The names are listed in [theming](/docs/theming). To override single colours, pass an object: `"theme": { "accent": "#b4237a" }`. To set a theme for everything a call mounts, pass it in the options: `InsightCharts.mount("#chart", spec, { theme: "editorial" })`.
+
+The colour mode is `"auto"` by default. A chart is dark when an ancestor has the class `dark` or the attribute `data-theme="dark"`, or when the background behind it is dark. Set `data-mode="dark"` on a block, or `{ mode: "dark" }` in the options, to fix the mode. The default theme does not paint a background, so fix the mode to dark only on a dark page or with a theme that paints its own surface. See [dark mode](/docs/dark-mode).
+
+```html title="dark.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable electricity, 2023</title>
+  </head>
+  <body class="dark" style="background: #0b0d10; color: #e8eaed; font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <div id="shares"></div>
+    <div id="norway" style="margin-top: 32px"></div>
+
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+    <script>
+      const data = [
+        { country: "Norway", share: 98 },
+        { country: "Brazil", share: 89 },
+        { country: "Canada", share: 68 },
+      ];
+      // Follows the page: the body has the class "dark".
+      InsightCharts.mount("#shares", {
+        type: "bar-chart",
+        data,
+        x: "country",
+        y: "share",
+        format: "{value}%",
+        highlight: "Norway",
+        title: "Renewables supplied 98% of Norway's electricity in 2023",
+        source: "Illustrative figures",
+      });
+      // A named theme paints its own surface, in the mode set here.
+      InsightCharts.mount(
+        "#norway",
+        { type: "big-number", theme: "ledger", value: 0.98, format: "percent", label: "Share of Norway's electricity from renewables, 2023" },
+        { mode: "light" },
+      );
+    </script>
+  </body>
+</html>
+```
+
+## Load data
+
+Put the rows in the spec when the server already has them. This needs no second request, and the page works when opened from a file.
+
+```json
+{ "type": "bar-chart", "data": [{ "country": "Norway", "share": 98 }], "x": "country", "y": "share" }
+```
+
+Or give `data` a URL. The browser fetches it, and the chart shows a skeleton while it loads. CSV, TSV, JSON and NDJSON are read. Use `{ "url", "path" }` when the rows are inside a JSON response. [Transforms](/docs/data#transforms) reshape the rows before drawing.
+
+```html title="remote-data.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable generation by source</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>
+      {
+        "type": "bar-chart",
+        "data": "/data/energy.csv",
+        "transform": [
+          { "type": "filter", "field": "year", "value": 2024 },
+          { "type": "aggregate", "groupBy": "source", "measures": { "twh": { "op": "sum", "field": "twh" } } },
+          { "type": "sort", "by": "twh", "order": "desc" }
+        ],
+        "x": "source",
+        "y": "twh",
+        "format": "compact",
+        "title": "Renewable electricity generation by source, 2024",
+        "subtitle": "Terawatt-hours, sum of the regions in the file",
+        "source": "Illustrative figures"
+      }
+    </script>
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+```
+
+A relative URL is resolved against the page. A URL on another origin needs CORS headers from that origin. A page opened from `file://` cannot fetch a URL, so use inline rows there. Every accepted shape is in [data](/docs/data).
+
+## Use the ES module with an import map
+
+`insightcharts.js` leaves React as an import. Use it on a page that loads React through an import map, so the page and the library share one copy of React. The map needs four entries: `react`, `react/jsx-runtime`, `react-dom` and `react-dom/client`.
+
+```html title="esm.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orders, October 2025</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19",
+          "react/jsx-runtime": "https://esm.sh/react@19/jsx-runtime",
+          "react-dom": "https://esm.sh/react-dom@19",
+          "react-dom/client": "https://esm.sh/react-dom@19/client"
+        }
+      }
+    </script>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from "https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.js";
+
+      mount("#root", {
+        type: "stat-row",
+        title: "Orders rose 12% in October to 24,900",
+        items: [
+          { label: "Orders", value: 24900, delta: 0.122, deltaLabel: "vs September" },
+          { label: "Return rate", value: 0.114, format: "percent", delta: "+0.9 pts", deltaLabel: "vs September" },
+        ],
+        note: "Illustrative data",
+      });
+    </script>
+  </body>
+</html>
+```
+
+This file does not mount `data-insight` blocks by itself. Import `mountAll` and call it. Every export of the package is available from the module, so you can also render a component with your own React code: `createRoot(el).render(createElement(StatRow, props))`.
+
+`insightcharts.standalone.mjs` is the standalone file as a module. It needs no import map, and it mounts `data-insight` blocks when it is imported.
+
+```html
+<script type="module">
+  import { mount } from "https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.standalone.mjs";
+
+  mount("#chart", { type: "big-number", value: 412, label: "Open support tickets on 31 October 2025" });
+</script>
+```
+
+A module script cannot be loaded from a `file://` page. Serve the page over HTTP, or use the standalone script tag.
+
+## Render from a backend template
+
+A server in any language can draw a chart by printing a spec as JSON into a `data-insight` block. The server needs no JavaScript runtime.
+
+The JSON must be safe inside a `<script>` element. A string value that contains `</script>` would end the block early, so the `<` character has to be written as `<`. `JSON.parse` reads `<` as `<`, so the chart receives the original text. Do not HTML-escape the JSON (`&quot;`), because the browser does not decode entities inside a `<script>` element.
+
+### Python with Flask
+
+Jinja's `tojson` filter writes `<`, `>`, `&` and `'` as `<`, `>`, `&` and `'`, and marks the result as safe to print.
+
+```python title="app.py"
+from flask import Flask, render_template
+
+app = Flask(__name__)
+
+
+@app.get("/")
+def report():
+    rows = [
+        {"country": "Norway", "share": 98},
+        {"country": "Brazil", "share": 89},
+        {"country": "Canada", "share": 68},
+    ]
+    spec = {
+        "type": "bar-chart",
+        "data": rows,
+        "x": "country",
+        "y": "share",
+        "format": "{value}%",
+        "highlight": "Norway",
+        "title": "Renewables supplied 98% of Norway's electricity in 2023",
+        "subtitle": "Share of electricity generation from renewables, 2023",
+        "source": "Illustrative figures",
+    }
+    return render_template("report.html", spec=spec)
+```
+
+```html title="templates/report.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable electricity, 2023</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>{{ spec | tojson }}</script>
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+```
+
+Run it with `flask run`.
+
+### Go with html/template
+
+`html/template` escapes by context. Inside a `<script type="application/json">` element it encodes a Go value as JSON and writes `<`, `>` and `&` as `<`, `>` and `&`. Pass the map or struct itself to the template. Do not pass a string of JSON, which the template would quote as one JSON string, and do not use `text/template`, which escapes nothing.
+
+```go title="main.go"
+package main
+
+import (
+	"html/template"
+	"log"
+	"net/http"
+)
+
+var page = template.Must(template.New("report").Parse(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable electricity, 2023</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>{{.Spec}}</script>
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+`))
+
+type row struct {
+	Country string `json:"country"`
+	Share   int    `json:"share"`
+}
+
+func report(w http.ResponseWriter, r *http.Request) {
+	spec := map[string]any{
+		"type":      "bar-chart",
+		"data":      []row{{"Norway", 98}, {"Brazil", 89}, {"Canada", 68}},
+		"x":         "country",
+		"y":         "share",
+		"format":    "{value}%",
+		"highlight": "Norway",
+		"title":     "Renewables supplied 98% of Norway's electricity in 2023",
+		"subtitle":  "Share of electricity generation from renewables, 2023",
+		"source":    "Illustrative figures",
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := page.Execute(w, map[string]any{"Spec": spec}); err != nil {
+		log.Print(err)
+	}
+}
+
+func main() {
+	http.HandleFunc("/", report)
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", nil))
+}
+```
+
+Run it with `go run main.go`.
+
+### Rust with Axum
+
+`serde_json` does not escape `<`, so replace it after serialising. In JSON a `<` can only occur inside a string, so the replacement is always valid.
+
+```rust title="src/main.rs"
+use axum::{response::Html, routing::get, Router};
+use serde_json::{json, Value};
+
+/// JSON that is safe inside a <script> element: with no "<" left, "</script>" cannot end the block.
+fn json_for_script(value: &Value) -> String {
+    value.to_string().replace('<', "\\u003c")
+}
+
+async fn report() -> Html<String> {
+    let spec = json!({
+        "type": "bar-chart",
+        "data": [
+            { "country": "Norway", "share": 98 },
+            { "country": "Brazil", "share": 89 },
+            { "country": "Canada", "share": 68 }
+        ],
+        "x": "country",
+        "y": "share",
+        "format": "{value}%",
+        "highlight": "Norway",
+        "title": "Renewables supplied 98% of Norway's electricity in 2023",
+        "subtitle": "Share of electricity generation from renewables, 2023",
+        "source": "Illustrative figures"
+    });
+    Html(format!(
+        r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Renewable electricity, 2023</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>{spec}</script>
+    <script src="https://unpkg.com/insightcharts@0.2.0"></script>
+  </body>
+</html>
+"#,
+        spec = json_for_script(&spec)
+    ))
+}
+
+#[tokio::main]
+async fn main() {
+    let app = Router::new().route("/", get(report));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+```
+
+```toml title="Cargo.toml"
+[package]
+name = "report"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.8"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
+```
+
+Run it with `cargo run`. In a template engine such as Askama or Tera, print the result of `json_for_script` with the engine's `safe` filter so the engine does not HTML-escape it.
+
+## Make one self-contained HTML file
+
+The standalone file can be pasted inside a `<script>` element, because it contains no `</script` sequence. The result is one HTML file that draws its charts with no network connection: a report to email, attach to a ticket or keep in an archive. The file is about 2.1 MB.
+
+Write the page with the CDN script tag, as in the examples above, and keep the data inline in the specs. Then replace the tag with the contents of the file. Install the package to get the file:
+
+```bash
+npm install insightcharts@0.2.0
+```
+
+```js title="inline.mjs"
+// Usage: node inline.mjs page.html report.html
+import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const [input, output] = process.argv.slice(2);
+const require = createRequire(import.meta.url);
+const bundle = readFileSync(require.resolve("insightcharts/cdn/insightcharts.standalone.js"), "utf8");
+const tag = /<script src="https:\/\/(?:unpkg\.com|cdn\.jsdelivr\.net\/npm)\/insightcharts[^"]*"><\/script>/;
+const html = readFileSync(input, "utf8");
+if (!tag.test(html)) throw new Error(`${input} has no InsightCharts script tag`);
+// A function, so that "$" in the bundle is not read as a replacement pattern.
+writeFileSync(output, html.replace(tag, () => `<script>\n${bundle}\n</script>`));
+```
+
+```bash
+node inline.mjs page.html report.html
+```
+
+With no script, split the page where the tag was and join the parts in a shell:
+
+```bash
+{ cat head.html; echo "<script>"; cat node_modules/insightcharts/dist/cdn/insightcharts.standalone.js; echo "</script>"; cat tail.html; } > report.html
+```
+
+Keep `<meta charset="utf-8" />` in the `<head>`. The inline script reads the `data-insight` blocks when the document has finished parsing, so it can go anywhere in the page.
+
+## Use where only inline scripts are allowed
+
+Some hosts accept one HTML document and block every external script: a sandboxed preview, a content security policy with no script hosts, an HTML file opened from an email attachment. Follow these rules there.
+
+1. Paste `insightcharts.standalone.js` into an inline `<script>`, as in the section above. Do not use the two module files. They are loaded by URL.
+2. Put the data in the specs as inline rows. A `data` URL needs permission to fetch.
+3. Allow inline styles. The library adds one `<style>` element to the `<head>` and sets `style` attributes on its elements.
+4. Use `data-insight` blocks, or call `InsightCharts.mount` from a second inline `<script>` placed after the first.
+
+This page draws its chart under a policy that allows only inline scripts and inline styles:
+
+```html title="inline-only.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monthly churn, 2024</title>
+  </head>
+  <body style="font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px">
+    <script type="application/json" data-insight>
+      {
+        "type": "line-chart",
+        "data": [
+          { "month": "2024-01", "churn": 4.2 },
+          { "month": "2024-04", "churn": 3.4 },
+          { "month": "2024-08", "churn": 2.6 },
+          { "month": "2024-12", "churn": 2.1 }
+        ],
+        "x": "month",
+        "y": "churn",
+        "format": "{value}%",
+        "title": "Monthly churn fell from 4.2% to 2.1% in 2024",
+        "subtitle": "Share of customers who cancelled, by month",
+        "note": "Illustrative data"
+      }
+    </script>
+    <script>
+      /* Paste the contents of insightcharts.standalone.js here, or run inline.mjs. */
+    </script>
+  </body>
+</html>
+```
+
+A host can add limits of its own, such as a maximum file size. Test the file in the host you are writing for.
+
+## Use the React inside the standalone file
+
+The standalone file renders with its own copy of React. To render a component with React code instead of a spec, use that copy: `InsightCharts.React` and `InsightCharts.createRoot`. A component rendered by a second copy of React on the same page fails, because hooks do not work across two copies.
+
+```html
+<script>
+  const { React, createRoot, BigNumber } = InsightCharts;
+  createRoot(document.querySelector("#chart")).render(
+    React.createElement(BigNumber, { value: 412, label: "Open support tickets on 31 October 2025" }),
+  );
+</script>
+```
+
+If the page already has React, load `insightcharts.js` with an import map instead.
+
+## Next steps
+
+- [The JSON spec](/docs/json-spec): what a spec can contain, nested specs and the JSON Schema.
+- [Data](/docs/data): every shape `data` accepts and every transform.
+- [Theming](/docs/theming): the theme names and the colour tokens.
+- [Installation](/docs/installation): the npm package for a project with a bundler.

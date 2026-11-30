@@ -1,8 +1,8 @@
 # Build charts, data stories and infographics with InsightCharts
 
-These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.1.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18.
+These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.2.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18. A page with no bundler loads one script instead: `https://unpkg.com/insightcharts@0.2.0` defines the global `InsightCharts`, with React and ECharts inside.
 
-Goal: Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's React project.
+Goal: Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's project.
 
 ## What InsightCharts is
 
@@ -10,7 +10,7 @@ InsightCharts is an open-source React library of charts, figures, page layouts a
 
 ## When to use it
 
-Use it when the user has data and wants any of these in a React project:
+Use it when the user has data and wants any of these in a React project, or on an HTML page with no bundler:
 
 - a chart, a single statistic or an annotated figure
 - a row of key numbers or a dashboard of linked charts
@@ -18,7 +18,7 @@ Use it when the user has data and wants any of these in a React project:
 - an infographic poster or a card for social media
 - a chart that a model or an API describes as JSON
 
-Do not use it outside React. Do not use it for dual-axis charts, gauges, 3D charts or pies with more than five slices. The library does not draw them.
+In a React project with a bundler, install the npm package. With no bundler, with a Go, Rust or Python backend, or for one HTML file, load the standalone script (see "Without a bundler"). Do not use it for dual-axis charts, gauges, 3D charts or pies with more than five slices. The library does not draw them.
 
 If the user has not given you the data and the point the figure should make, ask for both before you write code.
 
@@ -73,6 +73,32 @@ npx shadcn@latest add @insightcharts/bar-chart
 ```
 
 The file lands at `components/insightcharts/atoms/bar-chart.tsx`. Import the component from there when you install it this way.
+
+With no bundler (a static page, a Go, Rust or Python backend, or one HTML file), install nothing. Load `<script src="https://unpkg.com/insightcharts@0.2.0"></script>` and render the JSON spec with a `data-insight` block or `InsightCharts.mount(target, spec)`. Instructions: https://insightcharts.dev/agents/docs/cdn.md
+
+## Without a bundler
+
+Use the standalone script instead of the npm package in any of these cases:
+
+- The project has no bundler: a static HTML page, or a site with no `package.json`.
+- The backend is Go, Rust, Python, PHP, Ruby or another stack that renders HTML templates.
+- The deliverable is one HTML file.
+
+The script is one file with React and ECharts inside (2.13 MB, 730 kB gzipped). Do not install anything from npm for this path. Do not add a second copy of React to the page.
+
+```html
+<script type="application/json" data-insight>
+  { "type": "bar-chart", "data": [{ "country": "Norway", "share": 98 }, { "country": "Brazil", "share": 89 }], "x": "country", "y": "share", "format": "{value}%", "title": "Renewables supplied 98% of Norway's electricity in 2023", "source": "Name the source here" }
+</script>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+- The script mounts every `<script type="application/json" data-insight>` block when it loads. Each block holds one spec: `type` is the component's kebab-case name and the other keys are its props. The component renders into a new element placed after the block, or into the element that `data-target` names with a CSS selector. `data-theme` sets a theme name. `data-mode` sets `light` or `dark`.
+- From code, call `InsightCharts.mount(target, spec, options)`. `target` is an element or a CSS selector. It returns `{ update(spec, options), unmount() }`. `options` takes `theme`, `mode`, `locale`, `renderer`, `animate`, `exportable` and `lazy`.
+- `InsightCharts.mountAll(scope)` mounts blocks added after the script loaded. `data-insight-manual` on `<html>` turns the automatic mount off.
+- A server template prints the spec as JSON into the block. Write `<` as `\u003c` in that JSON so a string containing `</script>` cannot end the block. Flask's `tojson` filter and Go's `html/template` do this. With `serde_json` in Rust, replace `<` after serialising.
+- For one self-contained HTML file, paste the contents of `https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.standalone.js` into an inline `<script>` in place of the `<script src>` tag, and keep the data inline in the specs.
+- Full instructions with the backend templates: https://insightcharts.dev/agents/docs/cdn.md
 
 ## Get the full reference
 
@@ -143,7 +169,7 @@ import { Insight } from "insightcharts";
 <Insight spec={{ type: "bar-chart", data, x: "country", y: "share", format: "{value}%", highlight: "Norway", title: "Renewables supplied 98% of Norway's electricity in 2023", source: "Ember" }} />
 ```
 
-In Next.js a chart can be imported into a server component when every prop is serialisable. Put the chart in a file that starts with `"use client"` when it takes a function prop such as `onSelect`.
+Vite needs no configuration for the package. In Next.js a chart can be imported into a server component when every prop is serialisable. Put the chart in a file that starts with `"use client"` when it takes a function prop such as `onSelect`.
 
 ## Before you finish
 

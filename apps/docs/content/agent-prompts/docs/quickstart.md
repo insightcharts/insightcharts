@@ -20,6 +20,8 @@ Draw the user's data as one chart. If the user has not given you the data and th
 4. Write the chart with the four groups of props below.
 5. Render it and run the checks under "Verify".
 
+On a page with no bundler, write the same chart as a JSON spec and load the standalone script: `<script src="{{CDN_URL}}"></script>` with the spec in a `<script type="application/json" data-insight>` block, or `InsightCharts.mount("#chart", spec)`. The steps are at `{{SITE_URL}}/agents/docs/cdn.md`.
+
 ## The four groups of props on every chart
 
 1. Data: `data` is rows, CSV text, a URL or a function. `transform` reshapes it first.

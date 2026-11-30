@@ -3,7 +3,7 @@ title: Install InsightCharts in this project
 goal: The package (or the copied component source) is installed, a chart imports and renders, and the project typechecks.
 llms: quickstart
 ---
-Install InsightCharts in the user's React project and confirm that one chart renders. Use the npm package unless the user asks to own and edit the component source. In that case use the shadcn registry.
+Install InsightCharts in the user's project and confirm that one chart renders. In a React project with a bundler, use the npm package unless the user asks to own and edit the component source. In that case use the shadcn registry. With no bundler, use the standalone script (see "No build step").
 
 ## Before you start
 
@@ -13,7 +13,7 @@ Install InsightCharts in the user's React project and confirm that one chart ren
 
 - React 18 or later, with `react-dom`.
 - ECharts 6 or later (`echarts` is a peer dependency).
-- A bundler that understands ES modules. The package is ESM only. It has no CommonJS build.
+- A bundler that understands ES modules, such as Vite or the one in Next.js. The package is ESM only. It has no CommonJS build. A page with no bundler uses the standalone script instead.
 - No stylesheet import and no Tailwind setup. The CSS for the figure chrome is injected at runtime.
 
 ## Steps
@@ -36,17 +36,49 @@ Install InsightCharts in the user's React project and confirm that one chart ren
 4. Registry files land in `components/insightcharts/<atoms|molecules|templates>/<name>.tsx` (under `src/` when the project uses it). The CLI also installs `insightcharts` and `echarts`, because the engine comes from the package. `@insightcharts/<name>-demo` adds a ready-made example. If the project already has `components/insightcharts/`, import components from there. The user may have edited them.
 5. Import a chart and render it (see the minimal example).
 
+## Vite
+
+1. Install with the two package names above. Do not change `vite.config`. The package needs no plugin, no alias and no `optimizeDeps` entry.
+2. Import charts by name in any component. A Vite app runs in the browser only, so function props such as `onSelect` need no `"use client"` line.
+3. One `BarChart` adds about 680 kB minified beyond React. About 67 kB of that is InsightCharts and the rest is ECharts and its renderer.
+4. `Insight` includes every component: about 1.9 MB minified, 650 kB gzipped. Use it only when the chart is chosen at runtime from a JSON spec.
+
+```tsx
+// src/main.tsx
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BarChart, InsightProvider } from "insightcharts";
+
+const shares = [
+  { country: "Norway", share: 98 },
+  { country: "Brazil", share: 89 },
+  { country: "Canada", share: 68 },
+];
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <InsightProvider>
+      <BarChart data={shares} x="country" y="share" format="{value}%" title="Renewables supplied 98% of Norway's electricity in 2023" source="Name the source here" />
+    </InsightProvider>
+  </StrictMode>,
+);
+```
+
+## No build step
+
+{{NO_BUNDLER}}
+
 ## Entry points
 
 | Import | Contents |
 |---|---|
-| `insightcharts` | Everything: every component, `Insight`, `registerAll`, `registerComponents`, the engine, the data helpers, `Scrolly`, the theme presets. |
+| `insightcharts` | Everything: every component, `Insight`, `mount`, `mountAll`, `registerAll`, `registerComponents`, the engine, the data helpers, `Scrolly`, the theme presets. |
 | `insightcharts/core` | The engine: `Chart`, `Figure`, `defineChart`, `withMeta`, `InsightProvider`, `InsightData`, `useInsightData`, `createTheme`, `useColorMode`, `exportChart`, `rasterize`, `echarts`, `Icon`, and the layout helpers `useContainerWidth`, `measureText`, `truncateText`, `wrapText`, `dodge`. |
 | `insightcharts/data` | `loadData`, `resolveSync`, `transformRows`, `applyTransform`, `parseCsv`, `toCsv` and the row helpers. Server-safe. |
 | `insightcharts/story` | `Scrolly`. |
 | `insightcharts/themes` | `themes`, `presetThemes`, `themeSurfaces`, `posterThemes`, `posterBackgrounds`, each theme by name (`editorialTheme`, `ledgerTheme`, `noirTheme`, ...), `shadcnTheme`, `defaultTheme`, `createTheme`. |
 
-`insightcharts/manifest.json` is the component metadata as JSON.
+`insightcharts/manifest.json` is the component metadata as JSON. `insightcharts/standalone`, `insightcharts/cdn` and `insightcharts/cdn/<file>` resolve to the single-file bundles in `dist/cdn/`. A project with a bundler does not need them.
 
 ## Next.js and server components
 
@@ -68,7 +100,7 @@ export default async function Page() {
 }
 ```
 
-In a client-only project (Vite), pass the rows or the URL straight to `data` in any component.
+In a client-only project (Vite), pass the rows or the URL straight to `data` in any component, as in the example under "Vite".
 
 ## Verify
 
@@ -79,6 +111,8 @@ In a client-only project (Vite), pass the rows or the URL straight to `data` in 
 ## Common mistakes
 
 - Installing `insightcharts` without `echarts`.
+- Installing from npm in a project with no bundler. Use the standalone script there.
+- Adding a plugin, an alias or an `optimizeDeps` entry to `vite.config` for InsightCharts. None is needed.
 - Using `require("insightcharts")`. The package is ESM only.
 - Importing a stylesheet. There is none.
 - Passing a function prop from a server component.

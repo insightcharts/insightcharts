@@ -1,6 +1,6 @@
 ---
 title: Prompt library
-description: Ready-to-copy prompts that tell an agent how to do eight common jobs with InsightCharts.
+description: Ready-to-copy prompts that tell an agent how to do ten common jobs with InsightCharts.
 order: 7
 ---
 
@@ -10,7 +10,7 @@ Each prompt below is complete. Copy one, fill in the lines at the top with your 
 
 1. Copy the prompt for the job.
 2. Replace each fill-in line with your input. Leave a line blank where the prompt says the agent may propose a value.
-3. Paste the prompt into the agent in the root of your React project.
+3. Paste the prompt into the agent in the root of your project. Every prompt is for a React project except "Build a standalone HTML page with InsightCharts", which is for a project with no bundler.
 4. Check the result with the verify list at the end of the prompt.
 
 ## Prompts

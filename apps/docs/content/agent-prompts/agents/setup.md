@@ -60,7 +60,7 @@ The full catalogue is at [`/r/registry.json`](/r/registry.json).
 npx shadcn@latest add @insightcharts/agent-skill
 ```
 
-The files land in `.claude/skills/insightcharts`: `SKILL.md` and four reference files under `references/`. Claude Code reads skills from `.claude/skills`.
+The files land in `.claude/skills/insightcharts`: `SKILL.md` and five reference files under `references/`. Claude Code reads skills from `.claude/skills`.
 
 2. Or install it with the skills CLI:
 
@@ -153,15 +153,34 @@ The `--client` option takes `claude`, `cursor`, `vscode`, `codex` or `opencode`.
 
 Then ask, for example, for "the InsightCharts component for comparing two values per category". The assistant can find `dumbbell-chart` in the registry and install it.
 
+## Projects with no bundler
+
+The skill, the registry and the shadcn MCP server are for React projects that install from npm. A project with no bundler needs none of them. This covers a static page, a Go, Rust or Python backend that renders HTML, and a single HTML file.
+
+1. Give the agent the instructions for the script-tag path: `{{SITE_URL}}/agents/docs/cdn.md`.
+2. Or copy the prompt "Build a standalone HTML page with InsightCharts" from the [prompt library](/docs/agents/prompts).
+3. The agent writes JSON specs and loads one script: `<script src="{{CDN_URL}}"></script>`. It validates each spec against `{{SITE_URL}}/schema/insight-spec.json`.
+
+If the agent reads a rules file, add this block to it:
+
+```md
+## Charts
+
+Draw charts with the InsightCharts standalone script: <script src="{{CDN_URL}}"></script>
+Write each chart as a JSON spec in a <script type="application/json" data-insight> block, or call InsightCharts.mount(target, spec).
+Follow {{SITE_URL}}/agents/docs/cdn.md. Use only the component names in {{SITE_URL}}/llms.txt.
+```
+
 ## What the skill contains
 
 | File | Contents |
 |---|---|
-| `SKILL.md` | The workflow for building a figure from data, the rules for writing titles, the infographics steps and a review checklist. |
+| `SKILL.md` | The workflow for building a figure from data, the rules for writing titles, the infographics steps, the script-tag path for pages with no bundler and a review checklist. |
 | `references/components.md` | The decision table, every component with its props and an example spec, and the common chart props. |
 | `references/data.md` | Every shape the `data` prop accepts and every transform. |
 | `references/story-design.md` | The writing rules and the design rules in full. |
 | `references/recipes.md` | Complete patterns for common jobs. |
+| `references/cdn.md` | The script-tag path: files, `mount`, `mountAll`, backend templates and the single-file recipe. |
 
 The reference files are generated from the component metadata on every release.
 

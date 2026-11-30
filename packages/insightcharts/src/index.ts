@@ -9,3 +9,5 @@ export * from "./molecules";
 export * from "./templates";
 export { Insight, registerAll } from "./insight";
 export type { InsightProps } from "./insight";
+export { mount, mountAll } from "./mount";
+export type { MountHandle, MountOptions } from "./mount";

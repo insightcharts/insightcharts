@@ -4,7 +4,7 @@ description: Every machine-readable URL that InsightCharts publishes for agents,
 order: 8
 ---
 
-Every URL on this page is a static file on this site. The files are generated from the library source and the component metadata, and rebuilt on every release. Read these files instead of the HTML pages. They have the same content without the page layout.
+Every URL on this page is a static file on this site, except the two CDN rows, which are files of the npm package served by unpkg and jsDelivr. The files are generated from the library source and the component metadata, and rebuilt on every release. Read these files instead of the HTML pages. They have the same content without the page layout.
 
 ## Endpoints
 
@@ -24,6 +24,7 @@ Every URL on this page is a static file on this site. The files are generated fr
 | To validate a spec or constrain a model | `{{SITE_URL}}/schema/insight-spec.json` |
 | Every component's metadata as data | `{{SITE_URL}}/schema/manifest.json` |
 | The source of one component | `{{SITE_URL}}/r/<name>.json` |
+| To draw a chart on a page with no bundler | `{{CDN_URL}}` in a `<script src>` tag, with the instructions at `{{SITE_URL}}/agents/docs/cdn.md` |
 
 ## Find the instructions for a page
 
@@ -39,6 +40,19 @@ Every page of this site has a "Copy agent instructions" button. The same text is
 | A prompt in the [prompt library](/docs/agents/prompts) | `/agents/prompts/<id>.md` |
 
 Each component page also declares its `/llms/<name>.md` file as a `text/markdown` alternate in its `<head>`.
+
+## The CDN files
+
+The npm package includes three single-file bundles in `dist/cdn/`. unpkg and jsDelivr serve them at the package version.
+
+| URL | Contents | Size |
+|---|---|---|
+| `{{CDN_URL}}` | `insightcharts.standalone.js`. A script tag defines the global `InsightCharts` with every export of the library, `mount`, `mountAll`, `version`, `React` and `createRoot`. It mounts `data-insight` blocks when it loads. | {{STANDALONE_SIZE}}, {{STANDALONE_GZIP}} gzipped |
+| `{{CDN_URL_JSDELIVR}}` | The same file from jsDelivr. | |
+| `{{CDN_URL}}/dist/cdn/insightcharts.standalone.mjs` | The same as an ES module. | {{STANDALONE_MJS_SIZE}}, {{STANDALONE_MJS_GZIP}} gzipped |
+| `{{CDN_URL}}/dist/cdn/insightcharts.js` | An ES module with ECharts inside. React is an import, for a page with an import map. | {{ESM_SIZE}}, {{ESM_GZIP}} gzipped |
+
+Use these when the project has no bundler. In a React project with a bundler, install the npm package. The instructions are at `{{SITE_URL}}/agents/docs/cdn.md`.
 
 ## Component metadata
 

@@ -91,6 +91,22 @@ export function Answer({ spec }: { spec: InsightSpec }) {
 - When `type` is not a known component, `Insight` renders an inline alert that lists the valid names. It does not throw. Send that message back to the model so it can correct the spec.
 - When the chart is known at build time and bundle size matters, import the component by name instead: `BarChart`, not `Insight`.
 
+## Render a spec with no React code
+
+`mount` renders a spec into a DOM element. Use it on a static page, in a server template or inside another framework.
+
+```ts
+import { mount } from "insightcharts";
+
+const chart = mount("#chart", spec, { mode: "dark" });
+chart.update(nextSpec);
+chart.unmount();
+```
+
+- `target` is an element or a CSS selector. `options` takes `theme`, `mode`, `locale`, `renderer`, `animate`, `exportable` and `lazy`.
+- `mountAll(scope?)` mounts every `<script type="application/json" data-insight>` block under `scope`. `data-target`, `data-theme` and `data-mode` on a block set the target element, the theme name and the colour mode.
+- On a page with no bundler, load `<script src="https://unpkg.com/insightcharts@0.2.0"></script>`. It defines `InsightCharts.mount` and `InsightCharts.mountAll`, and it mounts the blocks when it loads. A backend in any language can then draw a chart by printing a spec as JSON into a block. See [Use from a CDN](/docs/cdn).
+
 ## Nest specs in slots
 
 Molecules and templates take content through slot props. A slot accepts another spec, so one document can be a whole page or a whole poster.

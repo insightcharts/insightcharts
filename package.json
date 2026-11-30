@@ -13,7 +13,8 @@
     "check": "pnpm index && pnpm --filter insightcharts typecheck",
     "llms": "tsx scripts/build-llms.ts",
     "registry": "tsx scripts/build-registry.ts",
-    "agent-docs": "pnpm manifest && pnpm registry && pnpm llms"
+    "agent-docs": "pnpm manifest && pnpm registry && pnpm llms",
+    "check:cdn": "node scripts/check-cdn.mjs"
   },
   "devDependencies": {
     "tsx": "latest",

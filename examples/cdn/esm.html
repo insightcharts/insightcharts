@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>InsightCharts as an ES module with an import map</title>
+    <!-- React comes from the import map, so the page and the library share one copy. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19",
+          "react/jsx-runtime": "https://esm.sh/react@19/jsx-runtime",
+          "react-dom": "https://esm.sh/react-dom@19",
+          "react-dom/client": "https://esm.sh/react-dom@19/client"
+        }
+      }
+    </script>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- In a published page import from https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.js -->
+    <script type="module">
+      import { createElement } from "react";
+      import { createRoot } from "react-dom/client";
+      import { StatRow } from "../../packages/insightcharts/dist/cdn/insightcharts.js";
+
+      createRoot(document.getElementById("root")).render(
+        createElement(StatRow, {
+          title: "Orders rose 12% in October to 24,900",
+          items: [
+            { label: "Orders", value: 24900, delta: 0.122, deltaLabel: "vs September" },
+            { label: "Return rate", value: 0.114, format: "percent", delta: "+0.9 pts", deltaLabel: "vs September" },
+          ],
+          note: "Illustrative data",
+        }),
+      );
+    </script>
+  </body>
+</html>

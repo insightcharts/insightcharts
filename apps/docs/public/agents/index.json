@@ -1,19 +1,25 @@
 {
   "package": "insightcharts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "site": "https://insightcharts.dev",
   "prompts": [
     {
       "path": "/agents/index.md",
       "title": "Build charts, data stories and infographics with InsightCharts",
       "kind": "home",
-      "description": "Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's React project."
+      "description": "Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's project."
     },
     {
       "path": "/agents/docs/accessibility.md",
       "title": "Make charts accessible",
       "kind": "guide",
       "description": "Every chart in the user's project has a title that states its fact, an accurate text alternative, a data table where exact values matter, and readable contrast."
+    },
+    {
+      "path": "/agents/docs/cdn.md",
+      "title": "Render InsightCharts from a script tag with no bundler",
+      "kind": "guide",
+      "description": "A page with no build step loads the standalone script and draws the user's data from a JSON spec, with a title that states one fact and a source."
     },
     {
       "path": "/agents/docs/crossfiltering.md",
@@ -160,10 +166,22 @@
       "description": "Replaces an existing Recharts or Chart.js chart with the matching InsightCharts component and a title that states one fact."
     },
     {
+      "path": "/agents/prompts/standalone-html-page.md",
+      "title": "Build a standalone HTML page with InsightCharts",
+      "kind": "library",
+      "description": "Writes one HTML page that draws charts from JSON specs with the standalone script, for a project with no bundler, a non-JavaScript backend or a single-file deliverable."
+    },
+    {
+      "path": "/agents/prompts/vite-app.md",
+      "title": "Add InsightCharts to a Vite app",
+      "kind": "library",
+      "description": "Installs the npm package in a Vite React project and renders a first chart, with no Vite configuration."
+    },
+    {
       "path": "/agents/docs/agents.md",
       "title": "Getting started for agents",
       "kind": "agents",
-      "description": "The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project."
+      "description": "The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project or on a page with no bundler."
     },
     {
       "path": "/agents/docs/agents/setup.md",
@@ -199,7 +217,7 @@
       "path": "/agents/docs/agents/prompts.md",
       "title": "Prompt library",
       "kind": "agents",
-      "description": "Ready-to-copy prompts that tell an agent how to do eight common jobs with InsightCharts."
+      "description": "Ready-to-copy prompts that tell an agent how to do ten common jobs with InsightCharts."
     },
     {
       "path": "/agents/docs/agents/endpoints.md",

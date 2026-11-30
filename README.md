@@ -6,7 +6,7 @@ InsightCharts is an open-source React library of charts, figures, page layouts a
 
 It is designed to be written by AI agents and read by people. To make a chart you pass data, name the columns for `x` and `y`, write a title that states one fact with its number, and name the series to highlight. The library handles data loading and reshaping, a zero baseline for bars and areas, direct labels, a legend when one is needed, light and dark mode, a source line, alt text, loading and error states, and export.
 
-> Status: early. The package is version 0.1.0 and is not yet published to npm. The site URL (`https://insightcharts.dev`) and the GitHub path (`insightcharts/insightcharts`) used in this README and in generated files are placeholders.
+> Status: early. `insightcharts` is on [npm](https://www.npmjs.com/package/insightcharts) and the docs are at [insightcharts.dev](https://insightcharts.dev). Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 ## Atoms, molecules, templates
 
@@ -52,6 +52,25 @@ npx shadcn@latest add @insightcharts/bar-chart        # components/insightcharts
 npx shadcn@latest add @insightcharts/bar-chart-demo   # the component plus an example
 npx shadcn@latest add @insightcharts/theme            # the --ic-* CSS variables, light and dark
 ```
+
+In a Vite app the package needs no configuration: install it and import a chart. A working app is in [`examples/vite`](./examples/vite).
+
+## Use from a CDN
+
+A page with no bundler loads one script and renders charts from JSON. The file includes React and ECharts (2.13 MB, 730 kB gzipped).
+
+```html
+<script type="application/json" data-insight>
+  { "type": "bar-chart", "data": [{ "country": "Norway", "share": 98 }, { "country": "Brazil", "share": 89 }], "x": "country", "y": "share", "format": "{value}%", "title": "Renewables supplied 98% of Norway's electricity in 2023" }
+</script>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+- The script mounts every `data-insight` block when it loads. `InsightCharts.mount(target, spec, options)` does the same from code and returns `{ update, unmount }`. `InsightCharts.mountAll()` mounts blocks added later.
+- `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0` serves the same file. `dist/cdn/insightcharts.standalone.mjs` is the same as an ES module, and `dist/cdn/insightcharts.js` is an ES module that imports React, for a page with an import map.
+- A Flask, Go or Rust template prints the spec as JSON into the block. The file can also be pasted into an inline `<script>` to make one self-contained HTML file.
+
+The "Use from a CDN" guide (`apps/docs/content/docs/cdn.mdx`, `/docs/cdn` on the site) has the backend templates and the single-file recipe. Working pages are in [`examples/cdn`](./examples/cdn).
 
 ## Example
 

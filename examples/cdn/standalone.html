@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>InsightCharts from one script tag</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; }
+    </style>
+  </head>
+  <body>
+    <!-- 1. A spec in the page. It is mounted when the script loads; no code is needed. -->
+    <script type="application/json" data-insight data-theme="editorial">
+      {
+        "type": "bar-chart",
+        "title": "Renewables supplied 98% of Norway's electricity in 2023",
+        "subtitle": "Share of electricity from renewable sources, 2023",
+        "data": [
+          { "country": "Norway", "share": 98 },
+          { "country": "Brazil", "share": 89 },
+          { "country": "Canada", "share": 68 }
+        ],
+        "x": "country",
+        "y": "share",
+        "format": "{value}%",
+        "source": "Illustrative figures"
+      }
+    </script>
+
+    <!-- 2. A spec mounted from code, into an element of your own. -->
+    <div id="trend"></div>
+
+    <!-- In a published page use https://unpkg.com/insightcharts@0.2.0 or https://cdn.jsdelivr.net/npm/insightcharts@0.2.0 -->
+    <script src="../../packages/insightcharts/dist/cdn/insightcharts.standalone.js"></script>
+    <script>
+      const chart = InsightCharts.mount("#trend", {
+        type: "line-chart",
+        title: "Monthly churn fell from 4.2% to 2.1% in 2024",
+        data: [
+          { month: "2024-01", churn: 4.2 },
+          { month: "2024-04", churn: 3.4 },
+          { month: "2024-08", churn: 2.6 },
+          { month: "2024-12", churn: 2.1 },
+        ],
+        x: "month",
+        y: "churn",
+        format: "{value}%",
+        note: "Illustrative data",
+      });
+      // chart.update(nextSpec) redraws; chart.unmount() removes it.
+    </script>
+  </body>
+</html>

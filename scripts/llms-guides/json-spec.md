@@ -1,6 +1,6 @@
 ---
 title: The JSON spec
-description: Describe any component as JSON, render it with Insight, validate it with the schema.
+description: Describe any component as JSON, render it with Insight or mount, validate it with the schema.
 order: 8
 ---
 A spec is a component described as plain JSON: `type` is the component's kebab-case name, every other key is a prop.
@@ -26,10 +26,25 @@ import { Insight } from "insightcharts";
 <Insight spec={spec} />
 ```
 
+With no React tree, `mount` renders the same spec into a DOM element:
+
+```ts
+import { mount, mountAll } from "insightcharts";
+
+const chart = mount("#chart", spec, { mode: "dark" }); // target: an element or a CSS selector
+chart.update(nextSpec);
+chart.unmount();
+
+mountAll(); // mounts every <script type="application/json" data-insight> block in the document
+```
+
+`options` takes the `InsightProvider` props (`theme`, `mode`, `renderer`, `locale`, `animate`, `exportable`, `lazy`). A block renders into the element its `data-target` selector names, or into a new element placed after it. `data-theme` sets a theme name when the spec has none, and `data-mode` sets the colour mode. On a page with no bundler the standalone script defines both functions on the global `InsightCharts`. See the guide "Use from a CDN".
+
 ## When to use a spec
 
 - The chart is chosen at runtime: by an AI agent, a CMS field, an API response.
 - You need to store, diff or validate charts as data.
+- The page has no React code: a static page or a template rendered by a Go, Rust or Python backend prints the spec as JSON.
 
 When you are writing a page by hand, JSX with named imports is the better choice: it is type-checked and only bundles what you import (the package ships one module per component). Rendering `Insight` registers, and therefore bundles, every component.
 

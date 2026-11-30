@@ -1,6 +1,6 @@
 ---
 title: Getting started for agents
-description: The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project.
+description: The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project or on a page with no bundler.
 order: 1
 ---
 
@@ -16,13 +16,20 @@ Follow the steps in order. Stop and ask the user when a step says to.
 
 {{DETECT}}
 
-The project must use React 18 or later. If it does not use React, tell the user and stop.
+Choose the path from what you found.
+
+| The project | Path |
+|---|---|
+| React 18 or later with a bundler: Vite, Next.js, React Router, Astro with React | The npm package. Continue with step 2. |
+| No bundler, no `package.json`, or no React | The standalone script. Go to "Render a first chart with no bundler". |
+| A backend in Go, Rust, Python, PHP or Ruby that renders HTML | The standalone script. The template prints the spec as JSON. |
+| One HTML file to send or archive | The standalone script, pasted inline. |
 
 ### 2. Install the package
 
 {{INSTALL}}
 
-There is no stylesheet to import and no Tailwind setup.
+There is no stylesheet to import and no Tailwind setup. Vite needs no configuration for the package.
 
 ### 3. Ask for the data and the fact
 
@@ -106,6 +113,12 @@ In Next.js the chart can be imported into a server component, because every prop
 4. Set `highlight` to the entity the title names.
 5. Set `source` to where the data comes from.
 
+## Render a first chart with no bundler
+
+{{NO_BUNDLER}}
+
+To check the page, open it in a browser. The chart draws with its title and source line, and the console has no error. Then replace the example rows, the field names and the title with the user's, as in step 7.
+
 ## Go further
 
 | Next job | Page |
@@ -115,6 +128,7 @@ In Next.js the chart can be imported into a server component, because every prop
 | Pick the right component | [Choosing a component](/docs/agents/choosing) |
 | Write titles and text | [Writing rules for agents](/docs/agents/writing) |
 | Produce a chart as JSON | [JSON specs](/docs/agents/json-specs) |
+| Use a script tag, a backend template or one HTML file | [Use from a CDN](/docs/cdn) |
 | Copy a prompt for a common job | [Prompt library](/docs/agents/prompts) |
 | Find a machine-readable file | [Reference endpoints](/docs/agents/endpoints) |
 
