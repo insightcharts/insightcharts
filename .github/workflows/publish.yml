@@ -36,6 +36,19 @@ jobs:
         run: |
           version=$(node -p "require('./packages/insightcharts/package.json').version")
           test "v$version" = "${{ github.event.release.tag_name }}" || { echo "Tag ${{ github.event.release.tag_name }} does not match version $version"; exit 1; }
+      # A release written for a version that was published by hand must not fail here.
+      - name: Check whether this version is already on npm
+        id: published
+        run: |
+          version=$(node -p "require('./packages/insightcharts/package.json').version")
+          if npm view "insightcharts@$version" version >/dev/null 2>&1; then
+            echo "insightcharts@$version is already on npm. Nothing to publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       # prepublishOnly builds the package and checks the CDN bundles.
-      - run: npm publish --provenance --access public
+      - name: Publish
+        if: steps.published.outputs.exists == 'false'
+        run: npm publish --provenance --access public
         working-directory: packages/insightcharts
