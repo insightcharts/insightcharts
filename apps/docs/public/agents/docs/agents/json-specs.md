@@ -1,6 +1,6 @@
 # JSON specs
 
-These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.1.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18.
+These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: `insightcharts` version 0.2.0 on npm. Peer dependencies: `echarts` >=6.0.0, `react` >=18, `react-dom` >=18. A page with no bundler loads one script instead: `https://unpkg.com/insightcharts@0.2.0` defines the global `InsightCharts`, with React and ECharts inside.
 
 A spec is a JSON object with a `type`, which is a component's kebab-case name, plus that component's props. Use a spec when the chart is chosen at runtime, stored in a database, returned by an API or produced by a model.
 
@@ -87,6 +87,22 @@ export function Answer({ spec }: { spec: InsightSpec }) {
 - A spec is serialisable, so a Next.js server component can load it and pass it to `Insight`.
 - When `type` is not a known component, `Insight` renders an inline alert that lists the valid names. It does not throw. Send that message back to the model so it can correct the spec.
 - When the chart is known at build time and bundle size matters, import the component by name instead: `BarChart`, not `Insight`.
+
+## Render a spec with no React code
+
+`mount` renders a spec into a DOM element. Use it on a static page, in a server template or inside another framework.
+
+```ts
+import { mount } from "insightcharts";
+
+const chart = mount("#chart", spec, { mode: "dark" });
+chart.update(nextSpec);
+chart.unmount();
+```
+
+- `target` is an element or a CSS selector. `options` takes `theme`, `mode`, `locale`, `renderer`, `animate`, `exportable` and `lazy`.
+- `mountAll(scope?)` mounts every `<script type="application/json" data-insight>` block under `scope`. `data-target`, `data-theme` and `data-mode` on a block set the target element, the theme name and the colour mode.
+- On a page with no bundler, load `<script src="https://unpkg.com/insightcharts@0.2.0"></script>`. It defines `InsightCharts.mount` and `InsightCharts.mountAll`, and it mounts the blocks when it loads. A backend in any language can then draw a chart by printing a spec as JSON into a block. See [Use from a CDN](https://insightcharts.dev/docs/cdn).
 
 ## Nest specs in slots
 

@@ -176,6 +176,32 @@ Render with `<Insight spec={spec} />` and validate against `https://insightchart
 }
 ```
 
+## A page with no bundler
+
+Use this for a static page, a template rendered by a Go, Rust or Python backend, or one HTML file. Install nothing. The script has React and ECharts inside.
+
+```html
+<script type="application/json" data-insight>
+  {
+    "type": "bar-chart",
+    "data": [
+      { "country": "Norway", "share": 98 },
+      { "country": "Brazil", "share": 89 },
+      { "country": "Canada", "share": 68 }
+    ],
+    "x": "country",
+    "y": "share",
+    "format": "{value}%",
+    "highlight": "Norway",
+    "title": "Renewables supplied 98% of Norway's electricity in 2023",
+    "source": "Ember"
+  }
+</script>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+To change the chart later, mount it from code: `const chart = InsightCharts.mount("#chart", spec)`, then `chart.update(nextSpec)` or `chart.unmount()`. A backend prints the spec as JSON with `<` written as `\u003c`: `{{ spec | tojson }}` in Flask, `{{.Spec}}` with a map in Go's `html/template`, `value.to_string().replace('<', "\\u003c")` with `serde_json`. The guide "Use from a CDN" has the full templates.
+
 ## Override one ECharts setting
 
 ```tsx

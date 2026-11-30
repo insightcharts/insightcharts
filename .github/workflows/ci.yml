@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Indexes and manifest
+        run: pnpm manifest
+      - name: Typecheck
+        run: pnpm --filter insightcharts typecheck
+      - name: Tests
+        run: pnpm --filter insightcharts test
+      - name: Build the package and its CDN bundles
+        run: pnpm --filter insightcharts build
+      - name: Check the CDN bundles
+        run: node scripts/check-cdn.mjs
+      - name: Build the Vite example
+        run: pnpm --filter example-vite build
+      - name: Build the docs site
+        run: pnpm agent-docs && pnpm --filter docs build

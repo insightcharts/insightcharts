@@ -15,9 +15,10 @@
 // The path of a prompt is the path of its page plus `.md`, under /agents. Component, example
 // and index prompts are generated from the manifest. Home, guide and library prompts are
 // hand-written in apps/docs/content/agent-prompts and checked against the source here.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 import { compactJson, levelDir, PKG, PUBLIC, ROOT, SRC, type Component, type ComponentMeta, type Output } from "./shared";
 
 const PROMPTS_DIR = join(ROOT, "apps/docs/content/agent-prompts");
@@ -51,6 +52,17 @@ export interface AgentPromptEntry {
   kind: "home" | "guide" | "agents" | "index" | "component" | "example" | "library";
   description?: string;
 }
+
+/**
+ * Sizes of the single-file bundles as the docs state them: megabytes and gzipped kilobytes,
+ * decimal, as `node scripts/check-cdn.mjs` prints them. Checked against dist/cdn below
+ * whenever the package has been built.
+ */
+const CDN_SIZES: Record<string, { mb: string; gzip: string }> = {
+  "insightcharts.standalone.js": { mb: "2.13", gzip: "730" },
+  "insightcharts.standalone.mjs": { mb: "2.13", gzip: "729" },
+  "insightcharts.js": { mb: "1.90", gzip: "659" },
+};
 
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n+/g, " ");
 const code = (s: string) => `\`${s}\``;
@@ -188,7 +200,7 @@ function escapeMdx(md: string): string {
 export async function buildAgentPrompts(input: AgentInput, out: Output): Promise<AgentPromptEntry[]> {
   const { components, usedBy, extras, siteUrl: SITE, repo: REPO, helpers } = input;
   const byName = new Map(components.map((c) => [c.name, c]));
-  const pkg = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8")) as { name: string; version: string; peerDependencies: Record<string, string>; exports: Record<string, unknown> };
+  const pkg = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8")) as { name: string; version: string; peerDependencies: Record<string, string>; exports: Record<string, unknown>; unpkg?: string; jsdelivr?: string };
   const { themes, posterThemes } = (await import(pathToFileURL(join(SRC, "themes/index.ts")).href)) as { themes: Record<string, unknown>; posterThemes: Record<string, unknown> };
   const { iconGroups } = (await import(pathToFileURL(join(SRC, "core/icons.ts")).href)) as { iconGroups: Record<string, string[]> };
   const { STORIES } = (await import(pathToFileURL(join(ROOT, "apps/docs/src/lib/stories.ts")).href)) as { STORIES: readonly { id: string; title: string; theme: string; form: string; href: string; changes: string }[] };
@@ -206,11 +218,40 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
 
   const PREAMBLE = `These are instructions for an AI coding agent (Claude Code, Cursor, Codex or similar) working in the user's project. Library: InsightCharts, a React chart library for infographics and data stories, built on Apache ECharts 6. Package: \`${pkg.name}\` version ${pkg.version} on npm. Peer dependencies: ${Object.entries(pkg.peerDependencies)
     .map(([k, v]) => `\`${k}\` ${v}`)
-    .join(", ")}.`;
+    .join(", ")}. A page with no bundler loads one script instead: \`https://unpkg.com/${pkg.name}@${pkg.version}\` defines the global \`InsightCharts\`, with React and ECharts inside.`;
+
+  const CDN = `https://unpkg.com/${pkg.name}@${pkg.version}`;
+  const CDN_JSDELIVR = `https://cdn.jsdelivr.net/npm/${pkg.name}@${pkg.version}`;
+  const standalone = CDN_SIZES["insightcharts.standalone.js"];
+
+  // The no-bundler path, in one place so every prompt gives the same instructions.
+  const NO_BUNDLER = [
+    "Use the standalone script instead of the npm package in any of these cases:",
+    "",
+    "- The project has no bundler: a static HTML page, or a site with no `package.json`.",
+    "- The backend is Go, Rust, Python, PHP, Ruby or another stack that renders HTML templates.",
+    "- The deliverable is one HTML file.",
+    "",
+    `The script is one file with React and ECharts inside (${standalone.mb} MB, ${standalone.gzip} kB gzipped). Do not install anything from npm for this path. Do not add a second copy of React to the page.`,
+    "",
+    "```html",
+    '<script type="application/json" data-insight>',
+    '  { "type": "bar-chart", "data": [{ "country": "Norway", "share": 98 }, { "country": "Brazil", "share": 89 }], "x": "country", "y": "share", "format": "{value}%", "title": "Renewables supplied 98% of Norway\'s electricity in 2023", "source": "Name the source here" }',
+    "</script>",
+    `<script src="${CDN}"></script>`,
+    "```",
+    "",
+    "- The script mounts every `<script type=\"application/json\" data-insight>` block when it loads. Each block holds one spec: `type` is the component's kebab-case name and the other keys are its props. The component renders into a new element placed after the block, or into the element that `data-target` names with a CSS selector. `data-theme` sets a theme name. `data-mode` sets `light` or `dark`.",
+    "- From code, call `InsightCharts.mount(target, spec, options)`. `target` is an element or a CSS selector. It returns `{ update(spec, options), unmount() }`. `options` takes `theme`, `mode`, `locale`, `renderer`, `animate`, `exportable` and `lazy`.",
+    "- `InsightCharts.mountAll(scope)` mounts blocks added after the script loaded. `data-insight-manual` on `<html>` turns the automatic mount off.",
+    "- A server template prints the spec as JSON into the block. Write `<` as `\\u003c` in that JSON so a string containing `</script>` cannot end the block. Flask's `tojson` filter and Go's `html/template` do this. With `serde_json` in Rust, replace `<` after serialising.",
+    `- For one self-contained HTML file, paste the contents of \`${CDN}/dist/cdn/insightcharts.standalone.js\` into an inline \`<script>\` in place of the \`<script src>\` tag, and keep the data inline in the specs.`,
+    `- Full instructions with the backend templates: ${SITE}/agents/docs/cdn.md`,
+  ].join("\n");
 
   const DETECT = [
     "1. Find the package manager from the lockfile: `pnpm-lock.yaml` means pnpm, `yarn.lock` means yarn, `bun.lock` or `bun.lockb` means bun, `package-lock.json` or no lockfile means npm. Use it for every install command.",
-    "2. Find the framework in `package.json`: `next` (the App Router if there is an `app/` directory), `vite`, `react-router`, `@remix-run/react` or `astro` with its React integration. The project must use React 18 or later. The package is ESM only.",
+    `2. Find the framework in \`package.json\`: \`next\` (the App Router if there is an \`app/\` directory), \`vite\`, \`react-router\`, \`@remix-run/react\` or \`astro\` with its React integration. The npm package needs React 18 or later and a bundler. The package is ESM only. Vite needs no configuration for it. If the project has no \`package.json\`, has no React, renders its HTML from Go, Rust, Python or another backend, or the deliverable is one HTML file, do not install from npm: load the standalone script (\`<script src="${CDN}"></script>\`) and render JSON specs with \`data-insight\` blocks or \`InsightCharts.mount\`, as ${SITE}/agents/docs/cdn.md describes. Steps 3 to 5 do not apply then.`,
     `3. Check whether \`${pkg.name}\` is in \`dependencies\`. If it is missing, install it with ECharts: \`npm install ${pkg.name} echarts\` (or \`pnpm add\`, \`yarn add\`, \`bun add\` with the same two names). There is no stylesheet to import.`,
     "4. Look for a `components/insightcharts/` folder (it may be under `src/`). If it exists, the project copied component source from the shadcn registry. Import those components from that folder, because the user may have edited them. Import everything else from `insightcharts`.",
     "5. In Next.js, a file that passes a function prop (`onSelect`, `onEvents`, `onReady`, or a function as `format`, `transform`, `data` or `option`) or that uses `Scrolly` must start with `\"use client\"`. A chart with plain props can be imported into a server component.",
@@ -232,6 +273,8 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
       "```",
       "",
       `The file lands at \`components/insightcharts/${levelDir(level)}/${name}.tsx\`. Import the component from there when you install it this way.`,
+      "",
+      `With no bundler (a static page, a Go, Rust or Python backend, or one HTML file), install nothing. Load \`<script src="${CDN}"></script>\` and render the JSON spec with a \`data-insight\` block or \`InsightCharts.mount(target, spec)\`. Instructions: ${SITE}/agents/docs/cdn.md`,
     ].join("\n");
 
   // The writing rules, read from AGENTS.md so every copy stays the same.
@@ -271,9 +314,11 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
     ["One registry item", "/r/<name>.json", "The source of one component as the shadcn CLI installs it. `/r/<name>-demo.json` adds an example file."],
     ["Theme variables", "/r/theme.json", "Registry item that adds the `--ic-*` CSS variables to the project's stylesheet."],
     ["Spec renderer", "/r/insight.json", "Registry item with an `Insight` wrapper that can register customised local components."],
+    ["Standalone script", CDN, `The whole library with React and ECharts in one file, for a \`<script>\` tag. It defines the global \`InsightCharts\` and mounts \`data-insight\` blocks. ${standalone.mb} MB, ${standalone.gzip} kB gzipped. Also at ${CDN_JSDELIVR}.`],
+    ["CDN files", `${CDN}/dist/cdn/<file>`, "`insightcharts.standalone.js` (script tag), `insightcharts.standalone.mjs` (the same as an ES module) and `insightcharts.js` (an ES module that imports React, for a page with an import map)."],
     ["Agent skill", "/r/agent-skill.json", "The skill as a registry item for `.claude/skills/insightcharts`. `/r/agent-skill-agents.json` installs to `.agents/skills/insightcharts`."],
   ];
-  const endpoints = (target: Target) => ["| Resource | URL | Contents |", "|---|---|---|", ...ENDPOINT_ROWS.map(([name, path, text]) => `| ${name} | ${/[<|]/.test(path) ? code(`${SITE}${path}`) : target === "md" ? `${SITE}${path}` : `[\`${path}\`](${path})`} | ${cell(text)} |`)].join("\n");
+  const endpoints = (target: Target) => ["| Resource | URL | Contents |", "|---|---|---|", ...ENDPOINT_ROWS.map(([name, path, text]) => `| ${name} | ${/^https:/.test(path) ? code(path) : /[<|]/.test(path) ? code(`${SITE}${path}`) : target === "md" ? `${SITE}${path}` : `[\`${path}\`](${path})`} | ${cell(text)} |`)].join("\n");
 
   // Library prompts are read first: the "Prompt library" page lists them.
   const library = mdFiles(join(PROMPTS_DIR, "library"))
@@ -288,6 +333,15 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
     VERSION: pkg.version,
     DETECT,
     INSTALL: installBlock(),
+    NO_BUNDLER,
+    CDN_URL: CDN,
+    CDN_URL_JSDELIVR: CDN_JSDELIVR,
+    STANDALONE_SIZE: `${standalone.mb} MB`,
+    STANDALONE_GZIP: `${standalone.gzip} kB`,
+    STANDALONE_MJS_SIZE: `${CDN_SIZES["insightcharts.standalone.mjs"].mb} MB`,
+    STANDALONE_MJS_GZIP: `${CDN_SIZES["insightcharts.standalone.mjs"].gzip} kB`,
+    ESM_SIZE: `${CDN_SIZES["insightcharts.js"].mb} MB`,
+    ESM_GZIP: `${CDN_SIZES["insightcharts.js"].gzip} kB`,
     COMPONENT_COUNT: String(components.length),
     ATOM_COUNT: String(components.filter((c) => c.level === "atom").length),
     MOLECULE_COUNT: String(components.filter((c) => c.level === "molecule").length),
@@ -742,11 +796,62 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
   const jsxAllowed = new Set([...components.map((c) => c.component), "Insight", "InsightData", "InsightProvider", "Scrolly", "Figure", "Chart", "Icon"]);
   const specTypes = new Set([...components.map((c) => c.name), ...helpers.transformTypes, ...helpers.annotationTypes]);
 
+  // The single-file bundles: what the package publishes, and what a page can name.
+  const cdnPath = (v: unknown) => (typeof v === "string" && v.startsWith("./dist/cdn/") ? v.slice("./dist/cdn/".length) : undefined);
+  const exported = (key: string): string[] => {
+    const entry = pkg.exports[key];
+    return (typeof entry === "string" ? [entry] : Object.values((entry ?? {}) as Record<string, unknown>)).map(cdnPath).filter((f): f is string => !!f && !f.includes("*"));
+  };
+  const cdnFiles = new Set([...exported("./cdn"), ...exported("./standalone")]);
+  for (const field of ["unpkg", "jsdelivr"] as const) if (cdnPath(pkg[field]) !== "insightcharts.standalone.js") throw new Error(`package.json "${field}" no longer points at dist/cdn/insightcharts.standalone.js. The docs say the bare CDN URL serves that file: update scripts/lib/agent-prompts.ts and the CDN guides.`);
+  for (const name of Object.keys(CDN_SIZES)) if (!cdnFiles.has(name)) throw new Error(`package.json exports no longer lead to dist/cdn/${name}. Update CDN_SIZES in scripts/lib/agent-prompts.ts and the CDN guides.`);
+  if (!("./cdn/*" in pkg.exports)) throw new Error("package.json exports no longer has ./cdn/*, which the single-file HTML recipe resolves the bundle through");
+  // Stated sizes are compared with the built files when there is a build. Gzip output differs a little between zlib versions.
+  for (const [name, stated] of Object.entries(CDN_SIZES)) {
+    const built = join(PKG, "dist/cdn", name);
+    if (!existsSync(built)) continue;
+    const mb = statSync(built).size / 1e6;
+    const gzip = gzipSync(readFileSync(built)).length / 1e3;
+    if (Math.abs(mb - Number(stated.mb)) > 0.006 || Math.abs(gzip - Number(stated.gzip)) > Number(stated.gzip) * 0.01) throw new Error(`dist/cdn/${name} is ${mb.toFixed(2)} MB (${gzip.toFixed(0)} kB gzipped), but the docs state ${stated.mb} MB (${stated.gzip} kB). Update CDN_SIZES in scripts/lib/agent-prompts.ts, then the same figures in apps/docs/content/docs/cdn.mdx, installation.mdx, scripts/llms-guides/cdn.md, skills/insightcharts/SKILL.md and the READMEs.`);
+  }
+  const mountSource = readFileSync(join(SRC, "mount.tsx"), "utf8") + readFileSync(join(SRC, "cdn-standalone.ts"), "utf8") + readFileSync(join(SRC, "cdn.ts"), "utf8");
+  // Attributes the mount code reads: `data-insight...` literals and `dataset.x` reads.
+  const blockAttributes = new Set([...[...mountSource.matchAll(/data-insight(?:-[a-z]+)*/g)].map((m) => m[0]), ...[...mountSource.matchAll(/dataset\.([A-Za-z]+)/g)].map((m) => `data-${m[1].replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}`)]);
+  // Members of the `InsightCharts` global: every export of the package, plus what the CDN entries add.
+  const globalExtras = ["version", "React", "createRoot"];
+  for (const name of globalExtras) if (!new RegExp(`export (?:const ${name}\\b|\\{[^}]*\\b${name}\\b)`).test(mountSource)) throw new Error(`The CDN entry points no longer export ${name}. Update globalExtras in scripts/lib/agent-prompts.ts and the CDN guides.`);
+  const CDN_HOST = /https:\/\/(?:unpkg\.com|cdn\.jsdelivr\.net\/npm)\/([^\s"'`)>,;]*)/g;
+
+  /** CDN URLs, `InsightCharts.x` members and `data-insight` attributes in any published text. */
+  function cdnProblems(file: string, text: string): string[] {
+    const found: string[] = [];
+    for (const m of text.matchAll(CDN_HOST)) {
+      const rest = m[1].replace(/[.:]+$/, "");
+      if (!rest.startsWith(`${pkg.name}@`) && !rest.startsWith(`${pkg.name}/`) && rest !== pkg.name) continue; // another package
+      const version = /^[^@/]+@([^/<]+)/.exec(rest)?.[1];
+      if (version !== pkg.version) {
+        found.push(`${file} names ${m[0]}, which ${version ? `pins version ${version}` : "has no version"}. The package is ${pkg.version}`);
+        continue;
+      }
+      const path = rest.slice(`${pkg.name}@${pkg.version}`.length).replace(/<.*$/, "");
+      if (path === "" || path === "/dist/cdn/" || path === "/dist/cdn") continue;
+      if (!path.startsWith("/dist/cdn/") || !cdnFiles.has(path.slice("/dist/cdn/".length))) found.push(`${file} names ${m[0]}, which is not a file the CDN build writes (${[...cdnFiles].join(", ")})`);
+    }
+    for (const m of text.matchAll(/(?<![\w.])InsightCharts\.([A-Za-z_]\w*)/g)) if (!runtime.insightcharts.has(m[1]) && !globalExtras.includes(m[1])) found.push(`${file} uses InsightCharts.${m[1]}, which the standalone bundle does not define`);
+    for (const m of text.matchAll(/import\s+\{([^}]+)\}\s+from\s+"https:\/\/(?:unpkg\.com|cdn\.jsdelivr\.net\/npm)\/[^"]*?(insightcharts(?:\.standalone)?\.m?js)"/g)) {
+      for (const name of m[1].split(",").map((part) => part.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (!runtime.insightcharts.has(name) && name !== "version" && !(m[2].includes("standalone") && globalExtras.includes(name))) found.push(`${file} imports ${name} from ${m[2]}, which does not export it`);
+    }
+    for (const m of text.matchAll(/(?<![\w-])data-insight(?:-[a-z]+)*/g)) if (!blockAttributes.has(m[0])) found.push(`${file} uses the attribute ${m[0]}, which the mount code does not read`);
+    return found;
+  }
+
   for (const { file, text } of handWritten) {
     const fences = [...text.matchAll(/^```(\w*)\n([\s\S]*?)^```/gm)].map((m) => ({ lang: m[1], body: m[2] }));
     // A fence that shows another library's code (the chart being converted) is not checked.
     const codeText = fences.filter((f) => /^(tsx?|jsx?|json)$/.test(f.lang) && !/from "(recharts|react-chartjs-2|chart\.js[^"]*)"/.test(f.body)).map((f) => f.body).join("\n");
-    for (const m of codeText.matchAll(/(?<![A-Za-z0-9_.])<([A-Z][A-Za-z0-9]+)[\s/>]/g)) if (!jsxAllowed.has(m[1]) && !new RegExp(`(?:function|const|class)\\s+${m[1]}\\b`).test(codeText)) problems.push(`${file} uses <${m[1]}>, which is not a component in the manifest or a core export`);
+    // A component the example itself imports from React (`StrictMode`, `Suspense`) is not ours to check.
+    const fromReact = new Set([...codeText.matchAll(/import\s+\{([^}]+)\}\s+from\s+"react"/g)].flatMap((m) => m[1].split(",").map((part) => part.trim().replace(/^type\s+/, "").split(/\s+as\s+/).pop()!)));
+    for (const m of codeText.matchAll(/(?<![A-Za-z0-9_.])<([A-Z][A-Za-z0-9]+)[\s/>]/g)) if (!jsxAllowed.has(m[1]) && !fromReact.has(m[1]) && !new RegExp(`(?:function|const|class)\\s+${m[1]}\\b`).test(codeText)) problems.push(`${file} uses <${m[1]}>, which is not a component in the manifest or a core export`);
     for (const m of codeText.matchAll(/import\s+(type\s+)?\{([^}]+)\}\s+from\s+"(insightcharts[^"]*)"/g)) {
       if (!(m[3] in runtime)) {
         problems.push(`${file} imports from "${m[3]}", which is not an entry point of the package`);
@@ -758,11 +863,27 @@ export async function buildAgentPrompts(input: AgentInput, out: Output): Promise
         if (!(isType ? typeNames.has(name) || runtime[m[3]].has(name) : runtime[m[3]].has(name))) problems.push(`${file} imports ${name} from "${m[3]}", which does not export it`);
       }
     }
-    for (const m of text.matchAll(/(?<![-\w])theme(?:=|:\s*)"([a-z-]+)"/g)) if (!(m[1] in themes)) problems.push(`${file} uses theme "${m[1]}", which is not a theme`);
+    // `theme="x"`, `theme: "x"`, `"theme": "x"` and `data-theme="x"` on a spec block. `data-theme="dark"` and
+    // `"light"` are the page attributes the colour mode reads, not theme names.
+    for (const m of text.matchAll(/(?<![\w])(data-)?theme"?(?:=|:\s*)"([a-z-]+)"/g)) if (!(m[2] in themes) && !(m[1] && /^(dark|light)$/.test(m[2]))) problems.push(`${file} uses theme "${m[2]}", which is not a theme`);
+    // Specs also appear in HTML pages and in backend code that prints them.
+    const specText = fences.filter((f) => /^(tsx?|jsx?|json|html|python|go|rust)$/.test(f.lang) && !/from "(recharts|react-chartjs-2|chart\.js[^"]*)"/.test(f.body)).map((f) => f.body).join("\n");
     // Hyphenated names only: an ECharts series type ("scatter") or a prop type ("string") is not a spec type.
-    for (const m of codeText.matchAll(/["\s{,]type"?:\s*"([a-z]+-[a-z-]+)"/g)) if (!specTypes.has(m[1])) problems.push(`${file} uses type "${m[1]}", which is not a component, a transform or an annotation`);
+    for (const m of specText.matchAll(/["\s{,]type"?:\s*"([a-z]+-[a-z-]+)"/g)) if (!specTypes.has(m[1])) problems.push(`${file} uses type "${m[1]}", which is not a component, a transform or an annotation`);
+    problems.push(...cdnProblems(file, text));
     if (/insightcharts\.dev/.test(readFileSync(join(ROOT, file), "utf8"))) problems.push(`${file} writes the site URL as a literal. Use {{SITE_URL}}.`);
   }
+
+  // The same CDN checks for the hand-written pages that are not prompts, so a version bump
+  // or a renamed bundle cannot leave a stale URL in the guides, the skill or a README.
+  const otherDocs = [
+    ...readdirSync(join(ROOT, "apps/docs/content/docs")).filter((f) => f.endsWith(".mdx")).map((f) => join(ROOT, "apps/docs/content/docs", f)),
+    ...mdFiles(join(ROOT, "scripts/llms-guides")).map((f) => join(ROOT, "scripts/llms-guides", f)),
+    join(ROOT, "skills/insightcharts/SKILL.md"),
+    join(ROOT, "README.md"),
+    join(PKG, "README.md"),
+  ];
+  for (const file of otherDocs) if (existsSync(file)) problems.push(...cdnProblems(relative(ROOT, file), readFileSync(file, "utf8")));
 
   // Every URL on this site that a prompt names must be a page or a file that exists.
   const sitePages = new Set<string>(["", "/docs", "/atoms", "/molecules", "/templates", "/infographics", "/stories", "/llms.txt", "/llms-full.txt", ...mdFiles(join(ROOT, "apps/docs/content/docs")).map((f) => `/docs/${f.replace(/\.md$/, "")}`), ...readdirSync(join(ROOT, "apps/docs/content/docs")).filter((f) => f.endsWith(".mdx") && f !== "index.mdx").map((f) => `/docs/${f.replace(/\.mdx$/, "")}`), ...pages.map((p) => (p.slug === "index" ? "/docs/agents" : `/docs/agents/${p.slug}`)), ...components.map(pagePath), ...components.filter((c) => c.level === "template").map((c) => `${pagePath(c)}/preview`)]);

@@ -365,7 +365,13 @@ export default function Home() {
         <div className="container-page flex flex-col items-start justify-between gap-6 py-14 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">Get started</h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">The quickstart renders a first chart. The catalogue lists every component.</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              The quickstart renders a first chart. The catalogue lists every component. A page with no bundler can{" "}
+              <Link href="/docs/cdn" className="font-medium text-foreground underline underline-offset-4">
+                load one script from a CDN
+              </Link>
+              .
+            </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link href="/docs/quickstart" className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}>

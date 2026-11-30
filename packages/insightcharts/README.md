@@ -14,6 +14,35 @@ npm install insightcharts echarts
 
 Peer dependencies: `react` 18 or later, `react-dom`, `echarts` 6 or later. No CSS import is needed.
 
+In a Vite app the package needs no configuration: no plugin, no alias and no `optimizeDeps` entry.
+
+## Use from a CDN
+
+A page with no bundler loads one script and renders charts from JSON. The file includes React and ECharts (2.13 MB, 730 kB gzipped).
+
+```html
+<div id="chart"></div>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+<script>
+  const chart = InsightCharts.mount("#chart", {
+    type: "bar-chart",
+    data: [{ country: "Norway", share: 98 }, { country: "Brazil", share: 89 }, { country: "Canada", share: 68 }],
+    x: "country",
+    y: "share",
+    format: "{value}%",
+    title: "Renewables supplied 98% of Norway's electricity in 2023",
+  });
+  // chart.update(nextSpec) redraws. chart.unmount() removes it.
+</script>
+```
+
+- A spec written in the page as `<script type="application/json" data-insight>` is mounted when the script loads, with no code. `data-target`, `data-theme` and `data-mode` on the block set the target element, the theme and the colour mode. `InsightCharts.mountAll()` mounts blocks added later.
+- `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0` serves the same file.
+- `dist/cdn/insightcharts.standalone.mjs` is the same bundle as an ES module. `dist/cdn/insightcharts.js` is an ES module that imports React, for a page with an import map.
+- The standalone file can be pasted into an inline `<script>` to make one self-contained HTML file.
+
+`mount` and `mountAll` are also exported from the package root.
+
 ## Use
 
 ```tsx
@@ -89,12 +118,13 @@ import { Poster } from "insightcharts";
 
 | Import | Contents |
 |---|---|
-| `insightcharts` | Everything: components, `Insight`, `InsightData`, `InsightProvider`, `Scrolly`, core and data helpers. |
+| `insightcharts` | Everything: components, `Insight`, `mount`, `mountAll`, `InsightData`, `InsightProvider`, `Scrolly`, core and data helpers. |
 | `insightcharts/core` | The engine: `defineChart`, `Chart`, `Figure`, theme, colour mode, export, annotations, the spec registry, the icons (`Icon`, `icons`, `iconGroups`) and the DOM-to-canvas painter (`rasterize`). |
 | `insightcharts/data` | `loadData`, `transformRows`, `parseCsv` and the other data helpers. No React. Safe in server components and Node. |
 | `insightcharts/story` | `Scrolly`. |
 | `insightcharts/themes` | `defaultTheme`, `shadcnTheme`, the presets `editorialTheme`, `ledgerTheme`, `monoTheme`, `earthTheme`, `scienceTheme`, `posterTheme`, the `themes` record, `themeSurfaces`, `createTheme`, and the poster themes `posterThemes` and `posterBackgrounds`. |
 | `insightcharts/manifest.json` | Metadata for every component: description, when to use it, props, example. |
+| `insightcharts/standalone`, `insightcharts/cdn`, `insightcharts/cdn/*` | The single-file bundles in `dist/cdn/`. |
 
 All entry points except `insightcharts/data` are client modules (they begin with `"use client"`). The package is ESM only.
 

@@ -14,7 +14,7 @@ Write a component as a JSON spec, validate it and render it with `Insight`. Use 
 1. Choose the component. The decision table is at {{SITE_URL}}/agents/docs/agents/choosing.md and each component's props are at `{{SITE_URL}}/agents/<atoms|molecules|templates>/<name>.md`.
 2. Write the spec: an object with `type` set to the component's kebab-case name, plus that component's props.
 3. Validate it against the schema (see "Validate").
-4. Render it with `<Insight spec={spec} />`.
+4. Render it with `<Insight spec={spec} />` in a React tree, or with `mount(target, spec)` where there is none.
 5. Look at the result. Fix anything the inline alert reports.
 
 ## What goes in a spec
@@ -95,6 +95,23 @@ export function Answer() {
 }
 ```
 
+## Render without JSX
+
+`mount` renders a spec into a DOM element. Use it on a static page, in a server template or inside another framework.
+
+```ts
+import { mount } from "insightcharts";
+
+const chart = mount("#chart", spec, { mode: "dark", locale: "en-GB" });
+chart.update(nextSpec);
+chart.unmount();
+```
+
+- `mount(target, spec, options?)`: `target` is an element or a CSS selector. The element's contents are replaced. It throws when a selector matches nothing. `options` takes the `InsightProvider` props: `theme`, `mode`, `renderer`, `locale`, `animate`, `exportable`, `lazy`.
+- `handle.update(spec, options?)` renders a new spec in the same element. `handle.unmount()` removes it.
+- `mountAll(scope?)` mounts every `<script type="application/json" data-insight>` block under `scope` (default: the document) and returns the handles. A block renders into the element named by `data-target`, or into a new element placed after the block. `data-theme` sets a theme name when the spec has none. `data-mode` sets the colour mode. A block is mounted once.
+- With no bundler, load `<script src="{{CDN_URL}}"></script>`. It defines `InsightCharts.mount` and `InsightCharts.mountAll` and calls `mountAll` when it loads. See `{{SITE_URL}}/agents/docs/cdn.md`.
+
 ## Helpers
 
 All are exported from `insightcharts`.
@@ -102,6 +119,8 @@ All are exported from `insightcharts`.
 | Export | Purpose |
 |---|---|
 | `Insight` | Renders a spec. Registers every component on first render. |
+| `mount(target, spec, options?)` | Renders a spec into a DOM element with no JSX. Returns `{ update, unmount }`. |
+| `mountAll(scope?)` | Mounts every `data-insight` block under `scope`. Returns the handles. |
 | `registerAll()` | Registers every built-in component, for slot specs rendered outside `Insight`. |
 | `registerComponents(record)` | Registers the named components by their `meta.name`. |
 | `renderSlot(slot)` | Renders a slot that may be React content or a spec. |

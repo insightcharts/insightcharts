@@ -1,12 +1,14 @@
 ---
 name: insightcharts
-description: Build charts, infographic posters and data stories in React with the InsightCharts library (Apache ECharts 6). Use when the user has data and wants a chart, a single statistic, an annotated figure, a dashboard of linked charts, a scroll-driven visual essay, an infographic or data poster, or a JSON chart spec, or when the project already imports "insightcharts" or has components under components/insightcharts.
+description: Build charts, infographic posters and data stories with the InsightCharts library (Apache ECharts 6), in a React project from npm or on any HTML page from one script tag. Use when the user has data and wants a chart, a single statistic, an annotated figure, a dashboard of linked charts, a scroll-driven visual essay, an infographic or data poster, a JSON chart spec, or a chart in a static page, a Go, Rust or Python template or a single HTML file, or when the project already imports "insightcharts" or has components under components/insightcharts.
 license: Apache-2.0
 ---
 
 # InsightCharts
 
 InsightCharts is a React library of charts, figures and page layouts. A finished figure has a title that states one fact with its number, one highlighted series, direct labels and a source line. Components come in three levels: atoms (one chart or figure), molecules (a few atoms combined) and templates (a whole page). Every component can be written as JSX or as a JSON spec.
+
+In a React project with a bundler (Vite, Next.js), install the npm package. With no bundler, with a Go, Rust, Python or other non-JavaScript backend, or when the deliverable is one HTML file, load the standalone script and render JSON specs. See "Without a bundler" below.
 
 The Infographics set is the templates with category `infographic`. Each one draws a designed poster: a painted background, a large title, little other text and large graphics. Posters are composed on the `poster` molecule from the poster primitives (atoms with category `poster`). See "Infographics" below.
 
@@ -185,6 +187,43 @@ npx shadcn@latest add @insightcharts/bar-chart
 
 If the project already has `components/insightcharts/`, import from there (the user may have customised them). Otherwise import from `insightcharts`.
 
+Vite needs no configuration for the package. Import charts by name: one `BarChart` adds about 680 kB minified beyond React, and most of that is ECharts. `Insight` includes every component (about 1.9 MB minified, 650 kB gzipped), so use it only when the chart is chosen at runtime.
+
+## Without a bundler
+
+Use the standalone script when the project has no bundler (a static page, no `package.json`), when a Go, Rust, Python, PHP or Ruby backend renders the HTML, or when the deliverable is one HTML file. Install nothing from npm and do not add React to the page. The file has React and ECharts inside (2.13 MB, 730 kB gzipped).
+
+```html
+<script type="application/json" data-insight>
+  {
+    "type": "bar-chart",
+    "data": [
+      { "country": "Norway", "share": 98 },
+      { "country": "Brazil", "share": 89 },
+      { "country": "Canada", "share": 68 }
+    ],
+    "x": "country",
+    "y": "share",
+    "format": "{value}%",
+    "highlight": "Norway",
+    "title": "Renewables supplied 98% of Norway's electricity in 2023",
+    "source": "Ember"
+  }
+</script>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+- The script mounts every `<script type="application/json" data-insight>` block when it loads. A block holds one spec. The component renders into a new element placed after the block, or into the element that `data-target` names with a CSS selector. `data-theme` sets a theme name. `data-mode` sets `light` or `dark`.
+- From code: `const chart = InsightCharts.mount(target, spec, options)`, then `chart.update(nextSpec)` and `chart.unmount()`. `target` is an element or a CSS selector. `options` takes `theme`, `mode`, `locale`, `renderer`, `animate`, `exportable` and `lazy`.
+- `InsightCharts.mountAll(scope)` mounts blocks added later. `data-insight-manual` on `<html>` turns the automatic mount off.
+- Keep the exact version in the URL. `https://cdn.jsdelivr.net/npm/insightcharts@0.2.0` serves the same file.
+- A backend prints the spec as JSON into the block with `<` written as `\u003c`, so a string containing `</script>` cannot end the block: `{{ spec | tojson }}` in Flask or Jinja, `{{.Spec}}` with a map or struct in Go's `html/template` (not a JSON string, not `text/template`), `value.to_string().replace('<', "\\u003c")` with `serde_json` in Rust. Do not HTML-escape the JSON.
+- One self-contained HTML file: paste the contents of `node_modules/insightcharts/dist/cdn/insightcharts.standalone.js` into an inline `<script>` in place of the `<script src>` tag, and keep the data inline. The file contains no `</script` sequence.
+- Inline rows work everywhere. A `data` URL is fetched by the browser and does not work in a page opened from `file://`.
+- A page that already loads React through an import map uses `https://unpkg.com/insightcharts@0.2.0/dist/cdn/insightcharts.js` as an ES module instead.
+
+Complete backend templates, the single-file script and the import-map page are in `references/cdn.md`.
+
 ## API facts
 
 - Charts (built with `defineChart`) accept the common props: `data`, `transform`, `title`, `subtitle`, `source`, `note`, `height` (default 360), `aspect`, `highlight`, `annotations`, `format`, `legend`, `select`, `onSelect`, `option`, `theme`, `mode`, `renderer`, `animate`, `lazy`, `group`, `exportable`, `table`, `alt`, `id`, `onEvents`, `onReady`, `className`, `style`. HTML components such as `big-number` do not. They take only their own props.
@@ -237,13 +276,15 @@ Do not use dual axes, gauges, 3D, or pies with more than five slices.
 - The chart can be read without hovering.
 - In a scroll story, each step changes exactly one thing.
 - A poster has a title with its number, a `sources` line, a poster theme and only built-in icon names.
+- A script-tag page has the version in the script URL, inline data or a reachable `data` URL, and no second copy of React.
 
 ## References
 
 - `references/components.md`: the decision table, every component with props and an example spec, and the common chart props. Generated from the library's manifest.
 - `references/data.md`: every `data` shape and every transform.
 - `references/story-design.md`: the writing rules and the design rules in full.
-- `references/recipes.md`: complete patterns (ranking with a highlight, top-N plus Other, indexed growth, stat row, server loading, specs).
+- `references/recipes.md`: complete patterns (ranking with a highlight, top-N plus Other, indexed growth, stat row, server loading, specs, a page with no bundler).
+- `references/cdn.md`: the script-tag path in full: files and sizes, `mount` and `mountAll`, `data-insight` blocks, Flask, Go and Rust templates, one self-contained HTML file.
 
 Online: `https://insightcharts.dev/llms.txt` indexes a markdown page per component and guides on theming, crossfiltering, Scrolly, infographics, export and the JSON spec.
 
@@ -251,5 +292,5 @@ Each page of the site also has a self-contained prompt for one job, at the page'
 
 - One component, with its props, data shape, a working example, the rules for its form and a checklist: `https://insightcharts.dev/agents/<atoms|molecules|templates>/<name>.md`, for example `https://insightcharts.dev/agents/atoms/bar-chart.md`.
 - How to choose within a level: `https://insightcharts.dev/agents/atoms.md`, `molecules.md`, `templates.md` and `infographics.md`.
-- One guide as executable steps: `https://insightcharts.dev/agents/docs/<guide>.md` (`installation`, `quickstart`, `data`, `theming`, `crossfiltering`, `stories`, `templates`, `infographics`, `export`, `json-spec`).
-- Ready-made prompts for common jobs (a chart from a CSV, a KPI row, an executive brief, a scroll story, a cross-filtered explorer, a poster, a brand theme, converting a Recharts or Chart.js chart): `https://insightcharts.dev/agents/docs/agents/prompts.md`.
+- One guide as executable steps: `https://insightcharts.dev/agents/docs/<guide>.md` (`installation`, `cdn`, `quickstart`, `data`, `theming`, `crossfiltering`, `stories`, `templates`, `infographics`, `export`, `json-spec`).
+- Ready-made prompts for common jobs (a chart from a CSV, a KPI row, an executive brief, a scroll story, a cross-filtered explorer, a poster, a brand theme, converting a Recharts or Chart.js chart, a standalone HTML page, a Vite app): `https://insightcharts.dev/agents/docs/agents/prompts.md`.

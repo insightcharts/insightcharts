@@ -15,6 +15,21 @@ npx shadcn@latest registry add @insightcharts=https://insightcharts.dev/r/{name}
 npx shadcn@latest add @insightcharts/bar-chart
 ```
 
+Use the npm package in a React project with a bundler. Vite needs no configuration for it: no plugin, no alias, no `optimizeDeps` entry. In a Vite build, importing one `BarChart` adds about 680 kB minified beyond React (about 67 kB is InsightCharts, the rest is ECharts). Importing `Insight` includes all 100 components (about 1.9 MB minified, 650 kB gzipped).
+
+## No bundler
+
+When the project has no bundler, when the backend is Go, Rust, Python or another stack that renders HTML, or when the deliverable is one HTML file, install nothing. Load the standalone script, which has React and ECharts inside (2.13 MB, 730 kB gzipped), and write each chart as a JSON spec:
+
+```html
+<script type="application/json" data-insight>
+  { "type": "bar-chart", "data": [{ "country": "Norway", "share": 98 }, { "country": "Brazil", "share": 89 }], "x": "country", "y": "share", "format": "{value}%", "title": "Renewables supplied 98% of Norway's electricity in 2023" }
+</script>
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+The script mounts every `data-insight` block when it loads. From code, `InsightCharts.mount(target, spec, options)` returns `{ update(spec, options), unmount() }`. See the guide "Use from a CDN" for `mountAll`, backend templates and the single-file recipe.
+
 ## A first chart
 
 ```tsx
@@ -59,7 +74,7 @@ import { Insight } from "insightcharts";
 <Insight spec={{ type: "bar-chart", data, x: "country", y: "share", title: "Renewables supplied 98% of Norway's electricity in 2023" }} />
 ```
 
-Use JSX when you are writing a page. Use a spec when the chart is chosen at runtime (by an agent, a CMS, an API). See the JSON spec guide.
+Use JSX when you are writing a page. Use a spec when the chart is chosen at runtime (by an agent, a CMS, an API), or on a page with no React code, where `mount(target, spec)` renders it into an element. See the JSON spec guide.
 
 ## Server and client components
 

@@ -5870,6 +5870,11 @@
       "description": "Installs the InsightCharts agent skill into .claude/skills/insightcharts so coding agents know how to build data stories with the library.",
       "files": [
         {
+          "path": "skills/insightcharts/references/cdn.md",
+          "type": "registry:file",
+          "target": "~/.claude/skills/insightcharts/references/cdn.md"
+        },
+        {
           "path": "skills/insightcharts/references/components.md",
           "type": "registry:file",
           "target": "~/.claude/skills/insightcharts/references/components.md"
@@ -5905,6 +5910,11 @@
       "title": "InsightCharts agent skill (.agents)",
       "description": "Installs the InsightCharts agent skill into .agents/skills/insightcharts so coding agents know how to build data stories with the library.",
       "files": [
+        {
+          "path": "skills/insightcharts/references/cdn.md",
+          "type": "registry:file",
+          "target": "~/.agents/skills/insightcharts/references/cdn.md"
+        },
         {
           "path": "skills/insightcharts/references/components.md",
           "type": "registry:file",

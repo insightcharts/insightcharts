@@ -2,11 +2,12 @@
 
 > InsightCharts is an open-source React library of charts, figures, page layouts and infographic posters built on Apache ECharts 6. Components are organised as atoms, molecules and templates. The Infographics set is the templates that draw one designed poster, built from the poster primitives. Every component can be written as JSX or as a JSON spec. Each one carries machine-readable metadata that says when to use it.
 
-Install with `npm install insightcharts echarts`, or copy component source with the shadcn CLI from the `@insightcharts` registry. Charts take `data` plus field names (`x`, `y`, `series`), a `title`, and optional `highlight` and `annotations`. Write `title` as one plain statement of what the data shows, with the number and the period ("Monthly churn fell from 4.2% to 2.1% in 2024"), or as a plain label. The full writing rules are in "Choosing a form". Any component can also be a JSON spec `{ "type": "bar-chart", ... }` rendered by `<Insight spec>`. Templates with the category `infographic` are the Infographics set. Each one draws a designed poster on a painted ground from one spec with a poster theme (see the "Infographics" guide). Use only the component names listed here. Start with the quickstart and "Choosing a form".
+Install with `npm install insightcharts echarts`, or copy component source with the shadcn CLI from the `@insightcharts` registry. A page with no bundler loads one script, `https://unpkg.com/insightcharts`, and calls `InsightCharts.mount(element, spec)` (see the "Use from a CDN" guide). Charts take `data` plus field names (`x`, `y`, `series`), a `title`, and optional `highlight` and `annotations`. Write `title` as one plain statement of what the data shows, with the number and the period ("Monthly churn fell from 4.2% to 2.1% in 2024"), or as a plain label. The full writing rules are in "Choosing a form". Any component can also be a JSON spec `{ "type": "bar-chart", ... }` rendered by `<Insight spec>`. Templates with the category `infographic` are the Infographics set. Each one draws a designed poster on a painted ground from one spec with a poster theme (see the "Infographics" guide). Use only the component names listed here. Start with the quickstart and "Choosing a form".
 
 ## Guides
 
-- [Quickstart](https://insightcharts.dev/llms/guides/quickstart.md): Install, render a first chart, and the rules for server and client components.
+- [Quickstart](https://insightcharts.dev/llms/guides/quickstart.md): Install, render a first chart, Vite and Next.js, and the script tag for pages with no bundler.
+- [Use from a CDN](https://insightcharts.dev/llms/guides/cdn.md): One script tag for pages with no bundler. mount, mountAll, data-insight blocks, backend templates in Python, Go and Rust, and one self-contained HTML file.
 - [Choosing a form](https://insightcharts.dev/llms/guides/choosing-a-form.md): A decision table from what the data has to show to the component, the rules for writing titles and text, and the design rules every InsightCharts figure follows.
 - [Common chart props](https://insightcharts.dev/llms/guides/common-props.md): The props every chart built with defineChart accepts, generated from CommonChartProps.
 - [Data](https://insightcharts.dev/llms/guides/data.md): Every shape the data prop accepts, how loading works, and every JSON transform.
@@ -15,7 +16,7 @@ Install with `npm install insightcharts echarts`, or copy component source with 
 - [Scroll and swipe stories with Scrolly](https://insightcharts.dev/llms/guides/stories.md): Scrolly keeps one graphic in place and changes its state as the reader moves through a list of text steps.
 - [Infographics](https://insightcharts.dev/llms/guides/infographics.md): When to choose a poster over a report-style template, how to write an infographic spec, the poster frame and its panels, the eight poster themes, the poster primitives, icons, PNG download and the phone layout.
 - [Export](https://insightcharts.dev/llms/guides/export.md): The export menu, programmatic export through a ref, formats and what each contains.
-- [The JSON spec](https://insightcharts.dev/llms/guides/json-spec.md): Describe any component as JSON, render it with Insight, validate it with the schema.
+- [The JSON spec](https://insightcharts.dev/llms/guides/json-spec.md): Describe any component as JSON, render it with Insight or mount, validate it with the schema.
 - [Recipes](https://insightcharts.dev/llms/guides/recipes.md): Short, complete patterns for common jobs, using only the stable API.
 
 ## Atoms
@@ -131,16 +132,17 @@ Install with `npm install insightcharts echarts`, or copy component source with 
 
 Each page of the site has a self-contained prompt written to a coding agent, at the page's path under `/agents` with `.md` added. Give an agent the URL, or paste the text.
 
-- [Build charts, data stories and infographics with InsightCharts](https://insightcharts.dev/agents/index.md): Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's React project.
-- [Getting started for agents](https://insightcharts.dev/agents/docs/agents.md): The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project.
+- [Build charts, data stories and infographics with InsightCharts](https://insightcharts.dev/agents/index.md): Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's project.
+- [Getting started for agents](https://insightcharts.dev/agents/docs/agents.md): The steps an AI coding agent follows to install InsightCharts and render a first chart in a React project or on a page with no bundler.
 - [Set up your agent](https://insightcharts.dev/agents/docs/agents/setup.md): The commands and configuration that give Claude Code, Cursor, Codex or any other agent the InsightCharts skill, registry and reference files.
 - [The agent workflow](https://insightcharts.dev/agents/docs/agents/workflow.md): The seven steps an agent follows to turn data into a finished InsightCharts figure, with what to check at each step.
 - [Choosing a component](https://insightcharts.dev/agents/docs/agents/choosing.md): How to choose a level and a component for a dataset, with a decision table of all the components and the poster primitives.
 - [Writing rules for agents](https://insightcharts.dev/agents/docs/agents/writing.md): The rules for every title, subtitle, callout, annotation label and story step an agent writes, with examples and a self-check list.
 - [JSON specs](https://insightcharts.dev/agents/docs/agents/json-specs.md): How an agent writes an InsightCharts component as a JSON spec, validates it against the JSON Schema and renders it with the Insight component.
-- [Prompt library](https://insightcharts.dev/agents/docs/agents/prompts.md): Ready-to-copy prompts that tell an agent how to do eight common jobs with InsightCharts.
+- [Prompt library](https://insightcharts.dev/agents/docs/agents/prompts.md): Ready-to-copy prompts that tell an agent how to do ten common jobs with InsightCharts.
 - [Reference endpoints](https://insightcharts.dev/agents/docs/agents/endpoints.md): Every machine-readable URL that InsightCharts publishes for agents, with what each one contains.
 - [Make charts accessible](https://insightcharts.dev/agents/docs/accessibility.md): Every chart in the user's project has a title that states its fact, an accurate text alternative, a data table where exact values matter, and readable contrast.
+- [Render InsightCharts from a script tag with no bundler](https://insightcharts.dev/agents/docs/cdn.md): A page with no build step loads the standalone script and draws the user's data from a JSON spec, with a title that states one fact and a source.
 - [Link charts so a click on one filters the others](https://insightcharts.dev/agents/docs/crossfiltering.md): Two or more charts share one dataset inside InsightData, and clicking a mark in a selectable chart filters the other charts.
 - [Make InsightCharts follow the project's dark mode](https://insightcharts.dev/agents/docs/dark-mode.md): Every chart matches the colour mode of the page around it, or the mode the user asked for, with no wrong-mode chart after a theme switch.
 - [Connect data to an InsightCharts chart](https://insightcharts.dev/agents/docs/data.md): The chart reads the user's data source directly, with any reshaping done by JSON transforms, and shows loading and error states for remote data.
@@ -169,6 +171,8 @@ Each page of the site has a self-contained prompt written to a coding agent, at 
 - [Build an infographic poster](https://insightcharts.dev/agents/prompts/infographic-poster.md): Draws one designed poster from a JSON spec with an infographic template and a poster theme.
 - [Restyle charts to a brand theme](https://insightcharts.dev/agents/prompts/brand-theme.md): Applies a brand's colours and fonts to every InsightCharts component in a project, in light and dark mode.
 - [Convert a Recharts or Chart.js chart](https://insightcharts.dev/agents/prompts/convert-recharts-chartjs.md): Replaces an existing Recharts or Chart.js chart with the matching InsightCharts component and a title that states one fact.
+- [Build a standalone HTML page with InsightCharts](https://insightcharts.dev/agents/prompts/standalone-html-page.md): Writes one HTML page that draws charts from JSON specs with the standalone script, for a project with no bundler, a non-JavaScript backend or a single-file deliverable.
+- [Add InsightCharts to a Vite app](https://insightcharts.dev/agents/prompts/vite-app.md): Installs the npm package in a Vite React project and renders a first chart, with no Vite configuration.
 - One component: `https://insightcharts.dev/agents/<atoms|molecules|templates>/<name>.md`, for example https://insightcharts.dev/agents/atoms/bar-chart.md. Install, import, props, data shape, JSX, JSON spec, rules and a checklist.
 - One example of a component: `https://insightcharts.dev/agents/<level>/<name>/<example>.md`. Every prompt is listed in https://insightcharts.dev/agents/index.json.
 

@@ -85,7 +85,8 @@ The same chart as JSON: `<Insight spec={{ type: "line-chart", data, x: "year", y
 
 | Job | Instructions |
 |---|---|
-| Install and entry points | `{{SITE_URL}}/agents/docs/installation.md` |
+| Install and entry points, Vite, Next.js | `{{SITE_URL}}/agents/docs/installation.md` |
+| A page with no bundler, a Go, Rust or Python backend, one HTML file | `{{SITE_URL}}/agents/docs/cdn.md` |
 | First chart, formats, provider | `{{SITE_URL}}/agents/docs/quickstart.md` |
 | Connect a data source, reshape rows | `{{SITE_URL}}/agents/docs/data.md` |
 | Titles, highlight, annotations | `{{SITE_URL}}/agents/docs/highlighting-and-annotations.md` |

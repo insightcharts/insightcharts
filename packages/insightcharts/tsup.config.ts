@@ -46,7 +46,8 @@ export default defineConfig([
   // Everything else: components, engine, stories, themes.
   {
     ...modules,
-    entry: ["src/**/*.{ts,tsx}", "!src/data/**"],
+    // The CDN entry points are bundled separately by tsup.cdn.config.ts.
+    entry: ["src/**/*.{ts,tsx}", "!src/data/**", "!src/cdn.ts", "!src/cdn-standalone.ts"],
     outDir: "dist",
     esbuildPlugins: [pureDefinitions],
     // "use client" is added per file by scripts/fix-esm-extensions.mjs, only to modules that
@@ -55,7 +56,7 @@ export default defineConfig([
   },
   // Type declarations, one bundle per public entry point.
   {
-    entry: { index: "src/index.ts", core: "src/core/index.ts", data: "src/data/index.ts", story: "src/story/index.ts", themes: "src/themes/index.ts" },
+    entry: { index: "src/index.ts", core: "src/core/index.ts", data: "src/data/index.ts", story: "src/story/index.ts", themes: "src/themes/index.ts", cdn: "src/cdn.ts", standalone: "src/cdn-standalone.ts" },
     format: ["esm"] as const,
     dts: { only: true },
     outDir: "dist",

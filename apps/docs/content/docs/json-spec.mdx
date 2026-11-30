@@ -39,6 +39,46 @@ export function Answer({ spec }) {
 
 If `type` is not a known component, `Insight` renders an inline alert that lists the available names rather than throwing. You can send that message back to a model so it can correct the spec.
 
+## Rendering specs without JSX
+
+`mount` renders a spec into a DOM element. Use it where there is no React tree to put `<Insight>` in: a static page, a server template, an embed inside another framework. `target` is an element or a CSS selector, and the contents of the element are replaced.
+
+```ts
+import { mount } from "insightcharts";
+
+const chart = mount("#chart", spec, { mode: "dark", locale: "en-GB" });
+
+chart.update(nextSpec); // render a new spec in the same element
+chart.unmount();        // remove the component
+```
+
+| Call | Effect |
+|---|---|
+| `mount(target, spec, options?)` | Renders the spec and returns a `MountHandle`. Throws when a selector matches no element. |
+| `handle.update(spec, options?)` | Renders a new spec. The options stay as they were unless you pass new ones. |
+| `handle.unmount()` | Removes the component and releases the element. |
+| `mountAll(scope?)` | Mounts every `<script type="application/json" data-insight>` block under `scope` (the document by default) and returns one handle per block it mounted. |
+
+`options` is a `MountOptions` object with the props of [`InsightProvider`](/docs/quickstart#setting-defaults-with-a-provider): `theme`, `mode`, `renderer`, `locale`, `animate`, `exportable` and `lazy`.
+
+`mountAll` reads specs that are written in the page. Each block holds one spec.
+
+```html
+<script type="application/json" data-insight data-theme="ledger">
+  { "type": "big-number", "value": 412, "label": "Open support tickets on 31 October 2025" }
+</script>
+```
+
+| Attribute on the block | Effect |
+|---|---|
+| `data-target` | A CSS selector. The component renders into that element. With no `data-target` it renders into a new `<div data-insight-root>` placed after the block. |
+| `data-theme` | A theme name. It is used when the spec has no `theme` of its own. |
+| `data-mode` | `"light"`, `"dark"`, `"system"` or `"auto"`. |
+
+A block is mounted once, so `mountAll` is safe to call again after you add blocks. A block that fails is reported with `console.error`, and the other blocks still mount.
+
+Like `Insight`, both functions can render any component, so a bundler includes all of them. On a page with no bundler, the [standalone script](/docs/cdn) defines the same two functions on the global `InsightCharts` and calls `mountAll` when it loads.
+
 ## Nested specs
 
 Molecules and templates take content through slot props. A slot accepts either rendered React content or another spec, so a whole page can be written as one JSON document.
@@ -75,6 +115,8 @@ Pass the schema to a model as a structured-output or tool schema and its answers
 | Export | Purpose |
 |---|---|
 | `Insight` | Render a spec. Registers every component on first render. |
+| `mount(target, spec, options?)` | Render a spec into a DOM element with no JSX. Returns `{ update, unmount }`. |
+| `mountAll(scope?)` | Mount every `data-insight` block under `scope`. Returns the handles. |
 | `registerAll()` | Register every built-in component, for slot specs rendered outside `Insight`. Safe to call more than once. |
 | `registerComponents(record)` | Make components available to specs by their `meta.name`. |
 | `renderSlot(slot)` | Render a slot that may be React content or a spec. Use it in your own molecules. |

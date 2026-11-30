@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install the npm package, or copy component source into your project with the shadcn CLI.
+description: Install the npm package in a Vite or Next.js app, copy component source with the shadcn CLI, or load one script from a CDN.
 ---
 
 ## npm package
@@ -19,11 +19,13 @@ The package has five entry points.
 
 | Import | Contents |
 |---|---|
-| `insightcharts` | Everything: components, `Insight` and `registerAll`, the engine, data helpers, `Scrolly`, the theme presets. |
+| `insightcharts` | Everything: components, `Insight` and `registerAll`, `mount` and `mountAll`, the engine, data helpers, `Scrolly`, the theme presets. |
 | `insightcharts/core` | The engine: `Chart`, `Figure`, `defineChart`, `InsightProvider`, `InsightData`, theme and export helpers, and the layout helpers `useContainerWidth`, `measureText`, `truncateText`, `wrapText` and `dodge`. |
 | `insightcharts/data` | `loadData`, `transformRows`, `parseCsv` and the other data helpers. Server-safe. |
 | `insightcharts/story` | `Scrolly`. |
 | `insightcharts/themes` | `themes`, `themeSurfaces`, `presetThemes`, each preset by name (`editorialTheme`, `ledgerTheme`, ...), `shadcnTheme`, `defaultTheme`, `createTheme`. |
+
+Three more entry points resolve to the single-file bundles described in [Use from a CDN](/docs/cdn): `insightcharts/standalone`, `insightcharts/cdn` and `insightcharts/cdn/<file>`. A project with a bundler does not need them.
 
 ## shadcn registry
 
@@ -47,6 +49,69 @@ The CLI copies the component file into your project and installs `insightcharts`
 The site URL in these examples is `https://insightcharts.dev`. If you self-host the docs, the registry lives at `/r/{name}.json` on your own origin.
 </Callout>
 
+## Install in a Vite app
+
+Install the package and ECharts in a Vite React project. InsightCharts needs no Vite configuration: no plugin, no alias and no `optimizeDeps` entry. The React plugin that the Vite template adds is enough.
+
+```bash
+npm create vite@latest my-app -- --template react-ts
+cd my-app
+npm install insightcharts echarts
+```
+
+```tsx title="src/main.tsx"
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BarChart, InsightProvider, LineChart } from "insightcharts";
+
+const shares = [
+  { country: "Norway", share: 98 },
+  { country: "Brazil", share: 89 },
+  { country: "Canada", share: 68 },
+];
+
+const churn = [
+  { month: "2024-01", churn: 4.2 },
+  { month: "2024-04", churn: 3.4 },
+  { month: "2024-08", churn: 2.6 },
+  { month: "2024-12", churn: 2.1 },
+];
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <InsightProvider>
+      <main style={{ maxWidth: 760, margin: "40px auto", padding: "0 20px", display: "grid", gap: 40, fontFamily: "system-ui, sans-serif" }}>
+        <BarChart data={shares} x="country" y="share" format="{value}%" theme="editorial" title="Renewables supplied 98% of Norway's electricity in 2023" source="Illustrative figures" />
+        <LineChart data={churn} x="month" y="churn" format="{value}%" title="Monthly churn fell from 4.2% to 2.1% in 2024" note="Illustrative data" />
+      </main>
+    </InsightProvider>
+  </StrictMode>,
+);
+```
+
+A Vite app renders in the browser only, so every prop is available, including function props such as `onSelect`. A complete app is in [`examples/vite`](https://github.com/insightcharts/insightcharts/tree/main/examples/vite) in the repository. It uses Vite 8 and React 19.
+
+### Bundle size
+
+The package ships one module per component, so a build includes only the components you import.
+
+| Import | Added to the build |
+|---|---|
+| One `BarChart` | About 680 kB minified beyond React. About 67 kB of that is InsightCharts. The rest is ECharts and its renderer. |
+| `Insight` | All <Count of="components" /> components: about 1.9 MB minified, 650 kB gzipped. |
+
+Use named imports (`BarChart`, `LineChart`) when you know the charts at build time. Use [`Insight`](/docs/json-spec) when the chart is chosen at runtime from a JSON spec, for example one returned by an API or written by a model.
+
+## No build step
+
+A page with no bundler can load InsightCharts with one script tag and render charts from JSON. This covers a static HTML page, a template rendered by a Python, Go or Rust server, and a single self-contained HTML file.
+
+```html
+<script src="https://unpkg.com/insightcharts@0.2.0"></script>
+```
+
+The file includes React and ECharts and is 2.13 MB (730 kB gzipped). See [Use from a CDN](/docs/cdn).
+
 ## Next.js and server components
 
 The built `insightcharts`, `insightcharts/core`, `insightcharts/story` and `insightcharts/themes` modules start with `"use client"`, so you can import a chart into a server component and pass it serialisable props. `insightcharts/data` has no client directive and runs anywhere, including server components and plain Node.
@@ -67,4 +132,4 @@ Function props (`onSelect`, `onEvents`, `onReady`, a function `option`, `format`
 
 - React 18 or later.
 - ECharts 6 or later.
-- Any bundler that understands ES modules. The package is ESM only.
+- Any bundler that understands ES modules, such as Vite or the one in Next.js. The package is ESM only. With no bundler, [use the CDN files](/docs/cdn).

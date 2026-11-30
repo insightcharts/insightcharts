@@ -1,6 +1,6 @@
 ---
 title: Build charts, data stories and infographics with InsightCharts
-goal: Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's React project.
+goal: Choose the right InsightCharts component for the user's data, install the library and build a finished figure in the user's project.
 ---
 
 ## What InsightCharts is
@@ -9,7 +9,7 @@ InsightCharts is an open-source React library of charts, figures, page layouts a
 
 ## When to use it
 
-Use it when the user has data and wants any of these in a React project:
+Use it when the user has data and wants any of these in a React project, or on an HTML page with no bundler:
 
 - a chart, a single statistic or an annotated figure
 - a row of key numbers or a dashboard of linked charts
@@ -17,7 +17,7 @@ Use it when the user has data and wants any of these in a React project:
 - an infographic poster or a card for social media
 - a chart that a model or an API describes as JSON
 
-Do not use it outside React. Do not use it for dual-axis charts, gauges, 3D charts or pies with more than five slices. The library does not draw them.
+In a React project with a bundler, install the npm package. With no bundler, with a Go, Rust or Python backend, or for one HTML file, load the standalone script (see "Without a bundler"). Do not use it for dual-axis charts, gauges, 3D charts or pies with more than five slices. The library does not draw them.
 
 If the user has not given you the data and the point the figure should make, ask for both before you write code.
 
@@ -59,6 +59,10 @@ Use only component names and props that the reference lists. Do not invent any.
 ## Install
 
 {{INSTALL}}
+
+## Without a bundler
+
+{{NO_BUNDLER}}
 
 ## Get the full reference
 
@@ -129,7 +133,7 @@ import { Insight } from "insightcharts";
 <Insight spec={{ type: "bar-chart", data, x: "country", y: "share", format: "{value}%", highlight: "Norway", title: "Renewables supplied 98% of Norway's electricity in 2023", source: "Ember" }} />
 ```
 
-In Next.js a chart can be imported into a server component when every prop is serialisable. Put the chart in a file that starts with `"use client"` when it takes a function prop such as `onSelect`.
+Vite needs no configuration for the package. In Next.js a chart can be imported into a server component when every prop is serialisable. Put the chart in a file that starts with `"use client"` when it takes a function prop such as `onSelect`.
 
 ## Before you finish
 
